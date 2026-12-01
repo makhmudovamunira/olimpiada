@@ -1,0 +1,40 @@
+{% extends "core/base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Boshlang'ich sinf o'quvchilari uchun onlayn olimpiada</h1>
+  <p>Bilimingizni sinab ko'ring, savollarga javob bering va g'olib bo'ling! 🌟</p>
+  <div class="tugmalar">
+    {% if demo %}<a class="tugma katta" href="{% url 'demo' %}">🎯 Demo testni ishlash</a>{% endif %}
+    {% if not user.is_authenticated %}
+      <a class="tugma katta ikkinchi" href="{% url 'royxat' %}">Ro'yxatdan o'tish</a>
+    {% endif %}
+  </div>
+  {% if not user.is_authenticated %}<p class="izoh">Demo test va olimpiadada qatnashish uchun avval tizimga kiring.</p>{% endif %}
+</section>
+
+<h2>Olimpiadalar</h2>
+{% if olimpiadalar %}
+  <div class="kartalar">
+    {% for o in olimpiadalar %}
+      <a class="karta" href="{% url 'olimpiada' o.pk %}">
+        <span class="belgi holat-{{ o.joriy_holat }}">{{ o.joriy_holat_nomi }}</span>
+        <h3>{{ o.nomi }}</h3>
+        <p>{{ o.tavsif|truncatewords:20 }}</p>
+        <small>{% if o.sinf %}{{ o.get_sinf_display }}{% else %}1–4-sinflar{% endif %} · ⏱ {{ o.davomiyligi }} daqiqa</small>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="bosh">Hozircha e'lon qilingan olimpiada yo'q. Tez orada! Hozircha demo testni ishlab ko'ring.</p>
+{% endif %}
+
+<section class="qanday">
+  <h2>Qanday ishlaydi?</h2>
+  <ol>
+    <li><b>Ro'yxatdan o'ting</b> — ism, sinf va maktabingizni yozing.</li>
+    <li><b>Demo testni ishlang</b> — savollar qanday bo'lishini ko'ring.</li>
+    <li><b>Olimpiada boshlanishini kuting</b> — admin boshlaganda hamma bir vaqtda boshlaydi.</li>
+    <li><b>Natijangizni ko'ring!</b></li>
+  </ol>
+</section>
+{% endblock %}

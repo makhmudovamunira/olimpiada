@@ -1,0 +1,38 @@
+{% load static %}<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Bilimdon — boshlang'ich sinflar olimpiadasi{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'core/style.css' %}">
+</head>
+<body>
+  <header class="tepa">
+    <div class="ichki">
+      <a class="logo" href="{% url 'home' %}">🏆 Bilimdon</a>
+      <nav>
+        {% if user.is_authenticated %}
+          <span class="salom">👋 {{ user.first_name|default:user.username }}</span>
+          {% if user.is_staff %}<a href="{% url 'admin:index' %}">Admin panel</a>{% endif %}
+          <form method="post" action="{% url 'chiqish' %}" class="inline">{% csrf_token %}
+            <button type="submit" class="havola">Chiqish</button>
+          </form>
+        {% else %}
+          <a href="{% url 'kirish' %}">Kirish</a>
+          <a class="tugma kichik" href="{% url 'royxat' %}">Ro'yxatdan o'tish</a>
+        {% endif %}
+      </nav>
+    </div>
+  </header>
+
+  <main class="ichki">
+    {% for m in messages %}
+      <div class="xabar {{ m.tags }}">{{ m }}</div>
+    {% endfor %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="ichki pastki">© Bilimdon olimpiadasi</footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

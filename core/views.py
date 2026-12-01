@@ -1,0 +1,197 @@
+import json
+from datetime import timedelta
+
+from django.contrib import messages
+from django.contrib.auth import login
+from django.contrib.auth.decorators import login_required
+from django.http import Http404, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.http import require_POST
+
+from .forms import RoyxatForm
+from .models import Answer, Attempt, Olympiad, Question
+
+# Vaqt tugaganidan keyin ham oxirgi javoblarni qabul qilish uchun kichik muhlat (internet sekin bo'lsa).
+MUHLAT = timedelta(seconds=30)
+
+
+def home(request):
+    olimpiadalar = Olympiad.objects.filter(is_demo=False, elon_qilingan=True)
+    demo = Olympiad.objects.filter(is_demo=True).first()
+    return render(request, "core/home.html", {"olimpiadalar": olimpiadalar, "demo": demo})
+
+
+def royxatdan_otish(request):
+    if request.user.is_authenticated:
+        return redirect("home")
+    form = RoyxatForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        user = form.save()
+        login(request, user)
+        messages.success(request, f"Xush kelibsiz, {user.first_name}! Siz muvaffaqiyatli ro'yxatdan o'tdingiz.")
+        return redirect("home")
+    return render(request, "core/royxat.html", {"form": form})
+
+
+def _olimpiada(pk):
+    o = get_object_or_404(Olympiad, pk=pk)
+    if not (o.is_demo or o.elon_qilingan):
+        raise Http404
+    return o
+
+
+def _urinish(request, pk):
+    return Attempt.objects.select_related("olympiad").filter(user=request.user, olympiad_id=pk).first()
+
+
+@login_required
+def demo(request):
+    o = Olympiad.objects.filter(is_demo=True).first()
+    if not o:
+        messages.info(request, "Demo test hali tayyorlanmagan.")
+        return redirect("home")
+    return redirect("olimpiada", pk=o.pk)
+
+
+@login_required
+def olimpiada(request, pk):
+    o = _olimpiada(pk)
+    urinish = _urinish(request, pk)
+    if urinish and not urinish.yakunlanganmi and urinish.vaqt_tugadimi:
+        urinish.yakunlash()
+    return render(request, "core/olimpiada.html", {
+        "o": o,
+        "urinish": urinish,
+        "holat": o.joriy_holat,
+        "savollar_soni": o.savollar.count(),
+    })
+
+
+@login_required
+def holat(request, pk):
+    o = _olimpiada(pk)
+    return JsonResponse({"holat": o.joriy_holat})
+
+
+@login_required
+@require_POST
+def boshlash(request, pk):
+    o = _olimpiada(pk)
+    if not o.faolmi:
+        messages.error(request, "Olimpiada hozir ochiq emas.")
+        return redirect("olimpiada", pk=pk)
+    if not o.savollar.exists():
+        messages.error(request, "Bu testda hali savollar yo'q.")
+        return redirect("olimpiada", pk=pk)
+    if o.sinf and request.user.sinf != o.sinf and not request.user.is_staff:
+        messages.error(request, f"Bu olimpiada faqat {o.get_sinf_display()} o'quvchilari uchun.")
+        return redirect("olimpiada", pk=pk)
+
+    urinish = _urinish(request, pk)
+    if urinish and o.is_demo and (urinish.yakunlanganmi or urinish.vaqt_tugadimi):
+        urinish.delete()  # Demo testni qaytadan ishlash mumkin
+        urinish = None
+    if urinish is None:
+        urinish = Attempt.objects.create(user=request.user, olympiad=o)
+    if urinish.yakunlanganmi:
+        return redirect("natija", pk=pk)
+    return redirect("test", pk=pk)
+
+
+@login_required
+def test(request, pk):
+    urinish = _urinish(request, pk)
+    if not urinish:
+        return redirect("olimpiada", pk=pk)
+    if not urinish.yakunlanganmi and urinish.vaqt_tugadimi:
+        urinish.yakunlash()
+    if urinish.yakunlanganmi:
+        return redirect("natija", pk=pk)
+
+    o = urinish.olympiad
+    javoblar = dict(urinish.javoblar.values_list("question_id", "tanlangan"))
+    savollar = list(o.savollar.all())
+    for s in savollar:
+        s.tanlangan = javoblar.get(s.id)
+    qolgan = max(0, int((urinish.tugash_vaqti - timezone.now()).total_seconds()))
+    return render(request, "core/test.html", {
+        "o": o,
+        "savollar": savollar,
+        "qolgan": qolgan,
+        "javob_berilgan": len(javoblar),
+    })
+
+
+@login_required
+@require_POST
+def javob(request, pk):
+    """Har bir variant bosilganda javob darhol saqlanadi (sahifa yangilansa ham yo'qolmaydi)."""
+    urinish = _urinish(request, pk)
+    if not urinish or urinish.yakunlanganmi or urinish.vaqt_tugadimi:
+        return JsonResponse({"ok": False, "xato": "Vaqt tugagan"}, status=400)
+    try:
+        data = json.loads(request.body)
+        savol = Question.objects.get(pk=int(data["savol"]), olympiad_id=pk)
+        variant = str(data["variant"])
+        if variant not in ("A", "B", "C", "D"):
+            raise ValueError
+    except (ValueError, KeyError, TypeError, Question.DoesNotExist):
+        return JsonResponse({"ok": False, "xato": "Noto'g'ri so'rov"}, status=400)
+    Answer.objects.update_or_create(attempt=urinish, question=savol, defaults={"tanlangan": variant})
+    return JsonResponse({"ok": True})
+
+
+@login_required
+@require_POST
+def yakunlash(request, pk):
+    urinish = _urinish(request, pk)
+    if not urinish:
+        return redirect("olimpiada", pk=pk)
+    if not urinish.yakunlanganmi:
+        # Formadagi javoblarni ham saqlaymiz (agar biror javob internet sababli saqlanmay qolgan bo'lsa).
+        tugash = urinish.tugash_vaqti
+        if tugash and timezone.now() <= tugash + MUHLAT:
+            for savol in urinish.olympiad.savollar.all():
+                v = request.POST.get(f"s{savol.id}")
+                if v in ("A", "B", "C", "D"):
+                    Answer.objects.update_or_create(attempt=urinish, question=savol, defaults={"tanlangan": v})
+        urinish.yakunlash()
+    return redirect("natija", pk=pk)
+
+
+@login_required
+def natija(request, pk):
+    urinish = _urinish(request, pk)
+    if not urinish:
+        return redirect("olimpiada", pk=pk)
+    if not urinish.yakunlanganmi:
+        if urinish.vaqt_tugadimi:
+            urinish.yakunlash()
+        else:
+            return redirect("test", pk=pk)
+
+    o = urinish.olympiad
+    korsatish = o.is_demo or o.natijani_korsatish
+    batafsil = korsatish and (o.is_demo or o.joriy_holat == Olympiad.Holat.TUGAGAN)
+    qatorlar = []
+    if batafsil:
+        javoblar = dict(urinish.javoblar.values_list("question_id", "tanlangan"))
+        for s in o.savollar.all():
+            t = javoblar.get(s.id)
+            qatorlar.append({
+                "savol": s,
+                "tanlangan": t,
+                "tanlangan_matn": s.variant_matni(t) if t else "",
+                "togri_matn": s.variant_matni(s.togri),
+                "togrimi": t == s.togri,
+            })
+    return render(request, "core/natija.html", {
+        "o": o,
+        "urinish": urinish,
+        "jami": o.jami_ball(),
+        "savollar_soni": o.savollar.count(),
+        "korsatish": korsatish,
+        "batafsil": batafsil,
+        "qatorlar": qatorlar,
+    })

@@ -1,0 +1,92 @@
+{% extends "core/base.html" %}
+{% block title %}{{ o.nomi }} — test{% endblock %}
+{% block content %}
+<div class="test-tepa">
+  <div>
+    <b>{{ o.nomi }}</b>
+    <div class="izoh"><span id="javoblar">{{ javob_berilgan }}</span> / {{ savollar|length }} ta savolga javob berildi</div>
+  </div>
+  <div class="taymer" id="taymer">--:--</div>
+</div>
+
+<form method="post" action="{% url 'yakunlash' o.pk %}" id="test-forma">{% csrf_token %}
+  {% for s in savollar %}
+    <fieldset class="savol" data-savol="{{ s.id }}">
+      <legend><span class="raqam">{{ forloop.counter }}</span> {{ s.matn|linebreaksbr }}
+        <span class="ball">{{ s.ball }} ball</span></legend>
+      <div class="variantlar">
+        {% for harf, matn in s.variantlar %}
+          <label class="variant">
+            <input type="radio" name="s{{ s.id }}" value="{{ harf }}" {% if s.tanlangan == harf %}checked{% endif %}>
+            <span><b>{{ harf }})</b> {{ matn }}</span>
+          </label>
+        {% endfor %}
+      </div>
+      <div class="saqlandi" hidden>✓ saqlandi</div>
+    </fieldset>
+  {% endfor %}
+  <button class="tugma katta toliq" type="submit" id="yakunla">✅ Testni yakunlash</button>
+</form>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  const forma = document.getElementById("test-forma");
+  const taymer = document.getElementById("taymer");
+  const hisob = document.getElementById("javoblar");
+  const jami = {{ savollar|length }};
+  let qolgan = {{ qolgan }};
+  let yuborildi = false;
+  const tugash = Date.now() + qolgan * 1000;
+
+  function yubor() {
+    if (yuborildi) return;
+    yuborildi = true;
+    forma.submit();
+  }
+
+  function korsat() {
+    qolgan = Math.max(0, Math.round((tugash - Date.now()) / 1000));
+    const m = String(Math.floor(qolgan / 60)).padStart(2, "0");
+    const s = String(qolgan % 60).padStart(2, "0");
+    taymer.textContent = m + ":" + s;
+    taymer.classList.toggle("oz", qolgan <= 60);
+    if (qolgan <= 0) { taymer.textContent = "Vaqt tugadi"; yubor(); }
+  }
+  korsat();
+  setInterval(korsat, 1000);
+
+  // Har bir javob darhol serverga saqlanadi
+  forma.addEventListener("change", async (e) => {
+    if (e.target.type !== "radio") return;
+    const fs = e.target.closest(".savol");
+    hisob.textContent = forma.querySelectorAll(".savol input:checked").length;
+    try {
+      const r = await fetch("{% url 'javob' o.pk %}", {
+        method: "POST",
+        headers: {"Content-Type": "application/json", "X-CSRFToken": "{{ csrf_token }}"},
+        body: JSON.stringify({savol: fs.dataset.savol, variant: e.target.value}),
+      });
+      if (r.ok) {
+        const b = fs.querySelector(".saqlandi");
+        b.hidden = false;
+        setTimeout(() => (b.hidden = true), 1500);
+      } else if (r.status === 400) {
+        yubor();
+      }
+    } catch (err) { /* internet uzilsa — yakunlashda forma orqali yuboriladi */ }
+  });
+
+  forma.addEventListener("submit", (e) => {
+    if (yuborildi) return;
+    const javobsiz = jami - forma.querySelectorAll(".savol input:checked").length;
+    const savol = javobsiz > 0
+      ? javobsiz + " ta savolga javob bermadingiz. Baribir yakunlaysizmi?"
+      : "Testni yakunlaysizmi?";
+    if (!confirm(savol)) { e.preventDefault(); return; }
+    yuborildi = true;
+  });
+})();
+</script>
+{% endblock %}

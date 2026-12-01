@@ -1,0 +1,39 @@
+{% extends "core/base.html" %}
+{% block title %}Natija — {{ o.nomi }}{% endblock %}
+{% block content %}
+<div class="forma-quti keng markaz">
+  <h1>{{ o.nomi }}</h1>
+  {% if korsatish %}
+    <div class="natija-doira">
+      <div class="natija-son">{{ urinish.ball }}</div>
+      <div>/ {{ jami }} ball</div>
+    </div>
+    <p class="katta-matn">{{ urinish.togri_soni }} / {{ savollar_soni }} ta to'g'ri javob 🎉</p>
+  {% else %}
+    <p class="katta-matn">✅ Javoblaringiz qabul qilindi!</p>
+    <p>Natijalar keyinroq e'lon qilinadi.</p>
+  {% endif %}
+
+  {% if korsatish and not batafsil %}
+    <p class="izoh">To'g'ri javoblar olimpiada tugagandan keyin ko'rsatiladi.</p>
+  {% endif %}
+
+  <div class="tugmalar">
+    {% if o.is_demo %}<a class="tugma" href="{% url 'olimpiada' o.pk %}">🔁 Qaytadan ishlash</a>{% endif %}
+    <a class="tugma ikkinchi" href="{% url 'home' %}">Bosh sahifa</a>
+  </div>
+</div>
+
+{% if batafsil %}
+  <h2>Javoblaringiz</h2>
+  {% for q in qatorlar %}
+    <div class="savol {% if q.togrimi %}togri{% else %}notogri{% endif %}">
+      <p><span class="raqam">{{ forloop.counter }}</span> {{ q.savol.matn|linebreaksbr }} <span class="ball">{{ q.savol.ball }} ball</span></p>
+      <p>Sizning javobingiz:
+        {% if q.tanlangan %}<b>{{ q.tanlangan }}) {{ q.tanlangan_matn }}</b>{% else %}<i>javob berilmagan</i>{% endif %}
+        {% if q.togrimi %} ✅{% else %} ❌{% endif %}</p>
+      {% if not q.togrimi %}<p>To'g'ri javob: <b>{{ q.savol.togri }}) {{ q.togri_matn }}</b></p>{% endif %}
+    </div>
+  {% endfor %}
+{% endif %}
+{% endblock %}

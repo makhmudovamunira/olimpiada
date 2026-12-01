@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}
+{% block title %}Ro'yxatdan o'tish — Bilimdon{% endblock %}
+{% block content %}
+<div class="forma-quti">
+  <h1>Ro'yxatdan o'tish</h1>
+  <p class="izoh">Kichik o'quvchilarga ota-onasi yoki ustozi yordam bersa yaxshi bo'ladi.</p>
+  <form method="post">{% csrf_token %}
+    {% include "core/_form.html" %}
+    <button class="tugma toliq" type="submit">Ro'yxatdan o'tish</button>
+  </form>
+  <p class="izoh">Akkauntingiz bormi? <a href="{% url 'kirish' %}">Kirish</a></p>
+</div>
+{% endblock %}

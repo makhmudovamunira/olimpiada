@@ -1,0 +1,56 @@
+{% extends "core/base.html" %}
+{% block title %}{{ o.nomi }} — Bilimdon{% endblock %}
+{% block content %}
+<div class="forma-quti keng markaz">
+  {% if o.is_demo %}<span class="belgi holat-started">Demo test</span>{% endif %}
+  <h1>{{ o.nomi }}</h1>
+  {% if o.tavsif %}<p>{{ o.tavsif|linebreaksbr }}</p>{% endif %}
+  <p class="malumot">
+    {% if o.sinf %}{{ o.get_sinf_display }}{% else %}1–4-sinflar{% endif %}
+    · 📝 {{ savollar_soni }} ta savol · ⏱ {{ o.davomiyligi }} daqiqa
+  </p>
+
+  {% if urinish and urinish.yakunlanganmi and not o.is_demo %}
+    <p class="katta-matn">✅ Siz bu olimpiadani yakunlagansiz.</p>
+    <a class="tugma katta" href="{% url 'natija' o.pk %}">Natijani ko'rish</a>
+
+  {% elif holat == 'draft' %}
+    <div class="kutish" id="kutish">
+      <div class="soat">⏳</div>
+      <p class="katta-matn">Olimpiada hali boshlanmagan</p>
+      <p>Admin olimpiadani boshlashi bilan bu sahifa <b>o'zi yangilanadi</b>. Sahifani yopmang.</p>
+    </div>
+
+  {% elif holat == 'started' %}
+    {% if not o.is_demo %}<p>Olimpiada <b>{{ o.tugash_vaqti|time:"H:i" }}</b> da hamma uchun bir vaqtda tugaydi.</p>{% endif %}
+    <form method="post" action="{% url 'boshlash' o.pk %}">{% csrf_token %}
+      <button class="tugma katta" type="submit">
+        {% if urinish and not urinish.yakunlanganmi %}▶ Davom ettirish{% elif urinish and o.is_demo %}🔁 Qaytadan ishlash{% else %}▶ Testni boshlash{% endif %}
+      </button>
+    </form>
+    {% if urinish and urinish.yakunlanganmi and o.is_demo %}
+      <p><a href="{% url 'natija' o.pk %}">Oldingi natijani ko'rish</a></p>
+    {% endif %}
+
+  {% else %}
+    <p class="katta-matn">Olimpiada tugagan.</p>
+    {% if urinish %}<a class="tugma katta" href="{% url 'natija' o.pk %}">Natijani ko'rish</a>
+    {% else %}<p>Siz bu olimpiadada qatnashmagansiz.</p>{% endif %}
+  {% endif %}
+</div>
+{% endblock %}
+
+{% block scripts %}
+{% if holat == 'draft' %}
+<script>
+  // Har 5 soniyada olimpiada boshlandimi — tekshiramiz.
+  setInterval(async () => {
+    try {
+      const r = await fetch("{% url 'holat' o.pk %}");
+      const d = await r.json();
+      if (d.holat !== "draft") location.reload();
+    } catch (e) {}
+  }, 5000);
+</script>
+{% endif %}
+{% endblock %}

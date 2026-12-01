@@ -1,0 +1,13 @@
+{% extends "core/base.html" %}
+{% block title %}Kirish — Bilimdon{% endblock %}
+{% block content %}
+<div class="forma-quti">
+  <h1>Kirish</h1>
+  <form method="post">{% csrf_token %}
+    {% include "core/_form.html" %}
+    <input type="hidden" name="next" value="{{ next }}">
+    <button class="tugma toliq" type="submit">Kirish</button>
+  </form>
+  <p class="izoh">Akkauntingiz yo'qmi? <a href="{% url 'royxat' %}">Ro'yxatdan o'ting</a></p>
+</div>
+{% endblock %}
