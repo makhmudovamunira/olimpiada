@@ -23,8 +23,19 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
   "Savol tuzuvchi", "Ball belgilovchi", "Olimpiada boshqaruvchi", "Natijalarni ko'ruvchi"
 - Javoblar har bosishda serverga saqlanadi; vaqt tugasa forma avtomatik yuboriladi
 
+## 2-bosqich (2026-12-01) — BAJARILGAN
+- Kirishda "O'quvchimisiz / O'qituvchimisiz?" tanlovi → keyin kirish/ro'yxat. O'ng yuqorida "🔐 Admin" tugmasi.
+  Noto'g'ri rol bo'limidan kirishga urinsa — xato beradi. Yangi adminni faqat bosh admin qo'shadi.
+- O'quvchi o'qituvchini tanlab so'rov yuboradi (TeacherRequest); o'qituvchi qabul qilsa User.oqituvchi bog'lanadi.
+- Maktab — oddiy matn maydoni, boshqa narsaga bog'lanmagan (foydalanuvchi talabi).
+- Bo'limlar: Materiallar (Taqdimotlar, Ish varaqlari, Baholash mezonlari — A4 chop etishga tayyor, 🖨 tugma),
+  Video darslar (5 yo'nalish, YouTube embed), Reyting (o'quvchi/maktab/o'qituvchi — faqat tugagan olimpiadalar),
+  Shaxsiy kabinet (yutuqlar tarixi), Sertifikat/Diplom (1–3-o'rin → diplom; chop etish/PDF), To'lov sahifasi.
+- Foydalanuvchi 1–2-bo'limlar kerak emas dedi.
+- Fayllar havola orqali (Render bepul diskida yuklangan fayllar o'chib ketadi).
+
 ## Keyinroq qilinadi
-- Qatnashish uchun to'lov (foydalanuvchi oxirida qilamiz dedi)
+- Qatnashish uchun to'lov: Click, Payme, elektron chek (hozir "Tez orada" sahifasi)
 
 ## Kod tuzilishi
 - `config/` — sozlamalar, URL'lar; `core/` — modellar (User, Olympiad, Question, Attempt, Answer), views, admin, shablonlar
@@ -34,6 +45,6 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
 
 ## Holat / keyingi qadamlar
 1. [x] Loyiha yozildi, lokalda tekshirildi
-2. [ ] GitHub'ga push (birinchi push'da foydalanuvchi brauzerda GitHub'ga ruxsat beradi)
-3. [ ] Neon bazasini yaratish, ulanish manzilini olish
-4. [ ] Render'da Blueprint orqali deploy (GitHub'ni Render'ga ulash kerak)
+2. [x] GitHub'ga push — Git Credential Manager orqali avtorizatsiya qilingan
+3. [x] Neon bazasi yaratilgan (DATABASE_URL Render'da)
+4. [x] Render Blueprint deploy: https://olimpiada-x3j1.onrender.com — `main`ga push qilinsa avtomatik deploy

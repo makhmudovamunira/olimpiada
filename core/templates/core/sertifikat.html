@@ -1,0 +1,35 @@
+{% load static %}<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% if a.diplommi %}Diplom{% else %}Sertifikat{% endif %} — {{ a.user.get_full_name }}</title>
+  <link rel="stylesheet" href="{% static 'core/style.css' %}">
+  <link rel="stylesheet" href="{% static 'core/bolimlar.css' %}">
+  <style>@page { size: A4 landscape; margin: 0; }</style>
+</head>
+<body class="sertifikat-sahifa">
+  <div class="chop-panel ekranda">
+    <a class="orqaga" href="{% url 'kabinet' %}">← Kabinet</a>
+    <button class="tugma" onclick="window.print()">🖨 Chop etish / PDF saqlash</button>
+  </div>
+  <div class="sertifikat {% if a.diplommi %}diplom{% endif %}">
+    <div class="sert-ichki">
+      <div class="sert-logo">🏆 Bilimdon olimpiadasi</div>
+      <div class="sert-tur">{% if a.diplommi %}DIPLOM{% else %}SERTIFIKAT{% endif %}</div>
+      <p class="sert-kichik">Ushbu {% if a.diplommi %}diplom{% else %}sertifikat{% endif %}</p>
+      <div class="sert-ism">{{ a.user.get_full_name }}</div>
+      <p class="sert-kichik">{{ a.user.maktab }}{% if a.user.sinf %}, {{ a.user.get_sinf_display }}{% endif %} o'quvchisiga</p>
+      <p class="sert-asosiy">
+        «{{ a.olympiad.nomi }}» olimpiadasida
+        {% if a.diplommi %}<b>{{ a.orin }}-o'rinni</b> egallagani{% else %}faol ishtirok etgani{% endif %} uchun berildi.
+      </p>
+      <p class="sert-kichik">To'plangan ball: <b>{{ a.ball }} / {{ jami }}</b>{% if a.user.oqituvchi %} · O'qituvchisi: {{ a.user.oqituvchi.get_full_name }}{% endif %}</p>
+      <div class="sert-past">
+        <div>Sana: {{ a.yakunlangan|date:"d.m.Y" }}</div>
+        <div>Hujjat raqami: BLM-{{ a.olympiad_id }}-{{ a.pk }}</div>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

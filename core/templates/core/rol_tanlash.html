@@ -1,0 +1,23 @@
+{% extends "core/base.html" %}
+{% block title %}Kirish — Bilimdon{% endblock %}
+{% block content %}
+<h1 class="markaz">Siz kimsiz?</h1>
+<p class="markaz izoh">Davom etish uchun tanlang</p>
+<div class="rollar">
+  <div class="rol-karta">
+    <div class="rol-belgi">🎒</div>
+    <h2>O'quvchiman</h2>
+    <p>Olimpiadada qatnashaman, demo test ishlayman, natijalarimni ko'raman.</p>
+    <a class="tugma toliq" href="{% url 'kirish_rol' 'oquvchi' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Kirish</a>
+    <a class="tugma ikkinchi toliq" href="{% url 'royxat_rol' 'oquvchi' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Ro'yxatdan o'tish</a>
+  </div>
+  <div class="rol-karta">
+    <div class="rol-belgi">👩‍🏫</div>
+    <h2>O'qituvchiman</h2>
+    <p>O'quvchilarimni qabul qilaman va ularning natijalarini kuzataman.</p>
+    <a class="tugma toliq" href="{% url 'kirish_rol' 'oqituvchi' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Kirish</a>
+    <a class="tugma ikkinchi toliq" href="{% url 'royxat_rol' 'oqituvchi' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Ro'yxatdan o'tish</a>
+  </div>
+</div>
+<p class="markaz izoh">Adminmisiz? O'ng yuqori burchakdagi <b>🔐 Admin</b> tugmasini bosing.</p>
+{% endblock %}

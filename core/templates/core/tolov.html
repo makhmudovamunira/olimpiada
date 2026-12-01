@@ -1,0 +1,32 @@
+{% extends "core/base.html" %}
+{% block title %}To'lov va ro'yxatdan o'tish — Bilimdon{% endblock %}
+{% block content %}
+<h1>💳 To'lov va ro'yxatdan o'tish</h1>
+<div class="kartalar">
+  <a class="karta" href="{% url 'kirish' %}">
+    <span class="belgi holat-started">Ishlaydi</span>
+    <h3>📝 Olimpiadaga elektron ro'yxatdan o'tish</h3>
+    <p>O'quvchi yoki o'qituvchi sifatida ro'yxatdan o'ting.</p>
+  </a>
+  <div class="karta">
+    <span class="belgi holat-draft">Tez orada</span>
+    <h3>💳 Click, Payme va boshqa to'lov tizimlari</h3>
+    <p>Olimpiadada qatnashish to'lovini onlayn amalga oshirish.</p>
+  </div>
+  <div class="karta">
+    <span class="belgi holat-draft">Tez orada</span>
+    <h3>🧾 Elektron chek</h3>
+    <p>To'lovdan keyin elektron chek avtomatik beriladi.</p>
+  </div>
+  <a class="karta" href="{% url 'kabinet' %}">
+    <span class="belgi holat-started">Ishlaydi</span>
+    <h3>👤 Ishtirokchi shaxsiy kabineti</h3>
+    <p>Natijalar, o'qituvchi va yutuqlar tarixi.</p>
+  </a>
+  <a class="karta" href="{% url 'kabinet' %}">
+    <span class="belgi holat-started">Ishlaydi</span>
+    <h3>📜 Sertifikatni yuklab olish</h3>
+    <p>Olimpiada tugagach kabinetingizdan sertifikat yoki diplomni chop eting / PDF saqlang.</p>
+  </a>
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "core/base.html" %}
+{% block title %}Materiallar — Bilimdon{% endblock %}
+{% block content %}
+<h1>📚 Materiallar</h1>
+<div class="tablar">
+  <a class="tab {% if not tur %}faol{% endif %}" href="?{% if sinf %}sinf={{ sinf }}{% endif %}">Hammasi</a>
+  {% for kod, nom in turlar %}
+    <a class="tab {% if tur == kod %}faol{% endif %}" href="?tur={{ kod }}{% if sinf %}&sinf={{ sinf }}{% endif %}">{{ nom }}</a>
+  {% endfor %}
+</div>
+<form class="filtr" method="get">
+  {% if tur %}<input type="hidden" name="tur" value="{{ tur }}">{% endif %}
+  <select name="sinf" onchange="this.form.submit()">
+    <option value="">Barcha sinflar</option>
+    {% for k, n in sinflar %}<option value="{{ k }}" {% if sinf == k|stringformat:"s" %}selected{% endif %}>{{ n }}</option>{% endfor %}
+  </select>
+</form>
+
+{% if materiallar %}
+  <div class="kartalar">
+    {% for m in materiallar %}
+      <a class="karta" href="{% url 'material' m.pk %}">
+        <span class="belgi holat-draft">{{ m.get_tur_display }}</span>
+        <h3>{{ m.nomi }}</h3>
+        {% if m.tavsif %}<p>{{ m.tavsif }}</p>{% endif %}
+        <small>{% if m.sinf %}{{ m.get_sinf_display }}{% else %}1–4-sinflar{% endif %}{% if m.fan %} · {{ m.fan }}{% endif %}{% if m.matn %} · 🖨 chop etishga tayyor{% endif %}</small>
+      </a>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="bosh">Bu bo'limda hozircha material yo'q.</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,46 @@
+{% extends "core/base.html" %}
+{% block title %}Reyting — Bilimdon{% endblock %}
+{% block content %}
+<h1>🏆 Reyting</h1>
+<div class="tablar">
+  <a class="tab {% if tur == 'oquvchi' %}faol{% endif %}" href="?tur=oquvchi&sinf={{ sinf }}&olimpiada={{ olimp }}">O'quvchilar</a>
+  <a class="tab {% if tur == 'maktab' %}faol{% endif %}" href="?tur=maktab&sinf={{ sinf }}&olimpiada={{ olimp }}">Maktablar</a>
+  <a class="tab {% if tur == 'oqituvchi' %}faol{% endif %}" href="?tur=oqituvchi&sinf={{ sinf }}&olimpiada={{ olimp }}">O'qituvchilar</a>
+</div>
+<form class="filtr" method="get">
+  <input type="hidden" name="tur" value="{{ tur }}">
+  <select name="sinf" onchange="this.form.submit()">
+    <option value="">Barcha sinflar</option>
+    {% for k, n in sinflar %}<option value="{{ k }}" {% if sinf == k|stringformat:"s" %}selected{% endif %}>{{ n }}</option>{% endfor %}
+  </select>
+  <select name="olimpiada" onchange="this.form.submit()">
+    <option value="">Barcha olimpiadalar</option>
+    {% for o in olimpiadalar %}<option value="{{ o.pk }}" {% if olimp == o.pk|stringformat:"s" %}selected{% endif %}>{{ o.nomi }}</option>{% endfor %}
+  </select>
+</form>
+
+{% if qatorlar %}
+<div class="jadval-quti"><table class="jadval reyting">
+  <thead><tr>
+    <th>O'rin</th>
+    {% if tur == 'maktab' %}<th>Maktab</th><th>O'quvchilar</th><th>O'rtacha ball</th>
+    {% elif tur == 'oqituvchi' %}<th>O'qituvchi</th><th>Maktab</th><th>O'quvchilar</th>
+    {% else %}<th>O'quvchi</th><th>Sinf</th><th>Maktab</th>{% endif %}
+    <th>Jami ball</th>
+  </tr></thead>
+  <tbody>
+  {% for q in qatorlar %}
+    <tr class="{% if forloop.counter <= 3 %}top{{ forloop.counter }}{% endif %}">
+      <td class="orin">{% if forloop.counter == 1 %}🥇{% elif forloop.counter == 2 %}🥈{% elif forloop.counter == 3 %}🥉{% else %}{{ forloop.counter }}{% endif %}</td>
+      {% if tur == 'maktab' %}<td>{{ q.user__maktab }}</td><td>{{ q.oquvchilar }}</td><td>{{ q.ortacha|floatformat:1 }}</td>
+      {% elif tur == 'oqituvchi' %}<td>{{ q.user__oqituvchi__first_name }} {{ q.user__oqituvchi__last_name }}</td><td>{{ q.user__oqituvchi__maktab }}</td><td>{{ q.oquvchilar }}</td>
+      {% else %}<td>{{ q.user__first_name }} {{ q.user__last_name }}</td><td>{% if q.user__sinf %}{{ q.user__sinf }}-sinf{% endif %}</td><td>{{ q.user__maktab }}</td>{% endif %}
+      <td><b>{{ q.jami }}</b></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table></div>
+{% else %}
+  <p class="bosh">Reyting olimpiadalar tugagandan keyin shakllanadi.</p>
+{% endif %}
+{% endblock %}

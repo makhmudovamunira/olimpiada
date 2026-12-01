@@ -1,0 +1,123 @@
+/* ---------- Menyu ---------- */
+.tepa .ichki { gap: 8px 18px; }
+.menyu { display: flex; gap: 4px 16px; flex-wrap: wrap; flex: 1; }
+.menyu a { color: var(--matn); font-weight: 600; text-decoration: none; font-size: .95rem; }
+.menyu a:hover { color: var(--asosiy); }
+.ong { display: flex; align-items: center; gap: 12px; }
+.ong a { text-decoration: none; font-weight: 600; }
+.admin-tugma {
+  font-size: .85rem; padding: 6px 12px; border-radius: 999px; border: 1.5px solid var(--chegara);
+  color: var(--kul) !important; background: var(--oq);
+}
+.admin-tugma:hover { border-color: var(--asosiy); color: var(--asosiy) !important; }
+@media (max-width: 760px) { .menyu { order: 3; flex-basis: 100%; padding-bottom: 8px; } }
+
+.orqaga { display: inline-block; margin-bottom: 8px; text-decoration: none; font-weight: 600; }
+.kichik-matn { font-size: .85rem; }
+.tugmalar.chap { justify-content: flex-start; margin: 0; }
+
+/* ---------- Rol tanlash ---------- */
+.rollar { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; max-width: 720px; margin: 20px auto; }
+.rol-karta { background: var(--oq); border: 2px solid var(--chegara); border-radius: 20px; padding: 28px; text-align: center; }
+.rol-karta:hover { border-color: #c7d2fe; }
+.rol-karta h2 { margin: 6px 0; }
+.rol-karta p { color: var(--kul); min-height: 3em; }
+.rol-karta .tugma { margin-top: 10px; }
+.rol-belgi { font-size: 3.5rem; }
+
+/* ---------- Bosh sahifa bo'limlari ---------- */
+.bolimlar { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-top: 20px; }
+.bolim {
+  display: flex; flex-direction: column; gap: 2px; background: var(--oq); border: 1px solid var(--chegara);
+  border-radius: var(--radius); padding: 16px; text-decoration: none; color: var(--matn); font-weight: 700;
+}
+.bolim span { font-size: 1.8rem; }
+.bolim small { color: var(--kul); font-weight: 400; }
+.bolim:hover { box-shadow: 0 8px 24px rgba(0, 0, 0, .08); }
+
+/* ---------- Tablar, filtrlar ---------- */
+.tablar { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.tab { padding: 8px 16px; border-radius: 999px; background: var(--oq); border: 1px solid var(--chegara); text-decoration: none; color: var(--matn); font-weight: 600; font-size: .95rem; }
+.tab.faol { background: var(--asosiy); color: #fff; border-color: var(--asosiy); }
+.filtr { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.filtr select, .qidiruv input { padding: 9px 12px; border: 1.5px solid var(--chegara); border-radius: 10px; font: inherit; background: #fff; max-width: 100%; }
+.qidiruv { display: flex; gap: 8px; margin-bottom: 12px; }
+.qidiruv input { flex: 1; min-width: 0; }
+
+/* ---------- Kabinet ---------- */
+.ikki-ustun { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 760px) { .ikki-ustun { grid-template-columns: 1fr; } }
+.panel { background: var(--oq); border: 1px solid var(--chegara); border-radius: var(--radius); padding: 20px; margin-bottom: 16px; }
+.panel h2 { margin-top: 0; font-size: 1.25rem; }
+.son { background: var(--qizil); color: #fff; border-radius: 999px; padding: 0 9px; font-size: .9rem; }
+.malumot-jadval th { text-align: left; color: var(--kul); font-weight: 500; padding: 4px 16px 4px 0; }
+.sorov { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid var(--chegara); }
+.sorov small { color: var(--kul); }
+.sorov-tugmalar { display: flex; gap: 6px; }
+.sorov form { margin: 0; }
+.jadval-quti { overflow-x: auto; }
+.jadval { width: 100%; border-collapse: collapse; background: var(--oq); }
+.jadval th, .jadval td { padding: 10px 12px; border-bottom: 1px solid var(--chegara); text-align: left; }
+.jadval th { color: var(--kul); font-weight: 600; font-size: .9rem; }
+.reyting .orin { font-size: 1.2rem; width: 60px; }
+.reyting tr.top1 { background: #fffbeb; }
+
+/* ---------- Video ---------- */
+.videolar { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 18px; }
+.video-karta { background: var(--oq); border: 1px solid var(--chegara); border-radius: var(--radius); overflow: hidden; }
+.video-quti { position: relative; aspect-ratio: 16 / 9; background: #000; }
+.video-quti iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+.video-matn { padding: 14px 16px; }
+.video-matn h3 { margin: 6px 0 4px; }
+.video-matn p { color: var(--kul); margin: 0; }
+
+/* ---------- Chop etishga tayyor material (A4) ---------- */
+.chop-panel { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.a4 {
+  background: #fff; color: #000; width: 100%; max-width: 210mm; min-height: 297mm; margin: 0 auto;
+  padding: 18mm 16mm; box-shadow: 0 4px 24px rgba(0, 0, 0, .12);
+  font-family: "Times New Roman", Georgia, serif; font-size: 14pt; line-height: 1.45;
+}
+.a4-sarlavha { border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 14px; }
+.a4-meta { font-size: 10pt; color: #444; text-transform: uppercase; letter-spacing: .04em; }
+.a4 h1 { font-size: 20pt; margin: 4px 0; }
+.a4-ism { font-size: 12pt; margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap; align-items: baseline; }
+.a4-ism span { display: inline-block; border-bottom: 1px solid #000; min-width: 60mm; }
+.a4-ism span.qisqa { min-width: 22mm; }
+.a4-matn table { border-collapse: collapse; width: 100%; margin: 8px 0; }
+.a4-matn th, .a4-matn td { border: 1px solid #000; padding: 6px 8px; text-align: left; vertical-align: top; }
+.a4-matn img { max-width: 100%; }
+.a4-matn h2 { font-size: 16pt; }
+@media (max-width: 600px) { .a4 { padding: 16px; min-height: 0; font-size: 12pt; } }
+
+/* ---------- Sertifikat ---------- */
+.sertifikat-sahifa { padding: 16px; }
+.sertifikat-sahifa .chop-panel { max-width: 297mm; margin: 0 auto 16px; }
+.sertifikat {
+  max-width: 297mm; aspect-ratio: 297 / 210; margin: 0 auto; background: #fff; padding: 10mm;
+  border: 3mm solid var(--asosiy); box-shadow: 0 4px 24px rgba(0, 0, 0, .12);
+}
+.sertifikat.diplom { border-color: var(--sariq); background: #fffdf5; }
+.sert-ichki { height: 100%; border: 1px solid #c7d2fe; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8mm; }
+.diplom .sert-ichki { border-color: #fcd34d; }
+.sert-logo { font-weight: 800; color: var(--asosiy); font-size: 1.2rem; }
+.sert-tur { font-size: clamp(2rem, 6vw, 3.6rem); font-weight: 900; letter-spacing: .15em; color: var(--asosiy); margin: 4px 0 8px; }
+.diplom .sert-tur { color: #b45309; }
+.sert-ism { font-size: clamp(1.5rem, 4.5vw, 2.6rem); font-weight: 800; border-bottom: 2px solid #000; padding: 0 20px 4px; margin: 6px 0; font-family: Georgia, serif; }
+.sert-asosiy { font-size: 1.2rem; max-width: 80%; }
+.sert-kichik { color: #444; margin: 4px 0; }
+.sert-past { display: flex; justify-content: space-between; width: 100%; margin-top: auto; color: #444; font-size: .9rem; }
+
+/* ---------- Printerga chop etish ---------- */
+@media print {
+  body { background: #fff !important; font-size: 12pt; }
+  .tepa, .pastki, .chop-panel, .xabar, .ekranda { display: none !important; }
+  main.ichki { max-width: none; padding: 0; }
+  .a4 { box-shadow: none; padding: 0; min-height: 0; max-width: none; }
+  .a4-matn table, .a4-matn tr { page-break-inside: avoid; }
+  .sertifikat-sahifa { padding: 0; }
+  .sertifikat {
+    box-shadow: none; width: 297mm; height: 210mm; max-width: none; aspect-ratio: auto;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+}

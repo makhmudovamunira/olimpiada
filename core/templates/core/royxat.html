@@ -2,12 +2,14 @@
 {% block title %}Ro'yxatdan o'tish — Bilimdon{% endblock %}
 {% block content %}
 <div class="forma-quti">
-  <h1>Ro'yxatdan o'tish</h1>
-  <p class="izoh">Kichik o'quvchilarga ota-onasi yoki ustozi yordam bersa yaxshi bo'ladi.</p>
+  <a class="orqaga" href="{% url 'kirish' %}">← Orqaga</a>
+  <h1>{{ rol_nomi }} sifatida ro'yxatdan o'tish</h1>
+  {% if rol == 'oquvchi' %}<p class="izoh">Kichik o'quvchilarga ota-onasi yoki ustozi yordam bersa yaxshi bo'ladi.</p>{% endif %}
   <form method="post">{% csrf_token %}
     {% include "core/_form.html" %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     <button class="tugma toliq" type="submit">Ro'yxatdan o'tish</button>
   </form>
-  <p class="izoh">Akkauntingiz bormi? <a href="{% url 'kirish' %}">Kirish</a></p>
+  <p class="izoh">Akkauntingiz bormi? <a href="{% url 'kirish_rol' rol %}">Kirish</a></p>
 </div>
 {% endblock %}

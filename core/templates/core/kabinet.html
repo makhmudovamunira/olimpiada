@@ -1,0 +1,111 @@
+{% extends "core/base.html" %}
+{% block title %}Shaxsiy kabinet — Bilimdon{% endblock %}
+{% block content %}
+<h1>👤 Shaxsiy kabinet</h1>
+
+<div class="ikki-ustun">
+  <section class="panel">
+    <h2>Ma'lumotlarim</h2>
+    <table class="malumot-jadval">
+      <tr><th>Ism</th><td>{{ u.get_full_name }}</td></tr>
+      <tr><th>Rol</th><td>{{ u.get_rol_display }}</td></tr>
+      {% if u.sinf %}<tr><th>Sinf</th><td>{{ u.get_sinf_display }}</td></tr>{% endif %}
+      {% if u.fan %}<tr><th>Fan</th><td>{{ u.fan }}</td></tr>{% endif %}
+      <tr><th>Maktab</th><td>{{ u.maktab|default:"—" }}</td></tr>
+      <tr><th>Login</th><td>{{ u.username }}</td></tr>
+    </table>
+  </section>
+
+  {% if u.oqituvchimi %}
+    <section class="panel">
+      <h2>Yangi so'rovlar {% if sorovlar %}<span class="son">{{ sorovlar|length }}</span>{% endif %}</h2>
+      {% for s in sorovlar %}
+        <div class="sorov">
+          <div><b>{{ s.oquvchi.get_full_name }}</b><br>
+            <small>{{ s.oquvchi.get_sinf_display }} · {{ s.oquvchi.maktab }}</small></div>
+          <div class="sorov-tugmalar">
+            <form method="post" action="{% url 'sorovga_javob' s.pk 'qabul' %}">{% csrf_token %}<button class="tugma kichik">✓ Qabul</button></form>
+            <form method="post" action="{% url 'sorovga_javob' s.pk 'rad' %}">{% csrf_token %}<button class="tugma kichik ikkinchi">✕ Rad</button></form>
+          </div>
+        </div>
+      {% empty %}
+        <p class="izoh">Hozircha yangi so'rov yo'q. O'quvchilar sizni ro'yxatdan tanlab, so'rov yuborishadi.</p>
+      {% endfor %}
+    </section>
+  {% else %}
+    <section class="panel">
+      <h2>O'qituvchim</h2>
+      {% if u.oqituvchi %}
+        <p class="katta-matn">👩‍🏫 {{ u.oqituvchi.get_full_name }}</p>
+        <p class="izoh">{{ u.oqituvchi.maktab }}{% if u.oqituvchi.fan %} · {{ u.oqituvchi.fan }}{% endif %}</p>
+        <form method="post" action="{% url 'oqituvchidan_ajralish' %}" onsubmit="return confirm('O\'qituvchini o\'zgartirmoqchimisiz?')">{% csrf_token %}
+          <button class="havola">O'qituvchini o'zgartirish</button>
+        </form>
+      {% elif kutilayotgan %}
+        <p>⏳ <b>{{ kutilayotgan.oqituvchi.get_full_name }}</b> ga so'rov yuborildi. O'qituvchi javobini kutyapmiz.</p>
+        <form method="post" action="{% url 'sorovni_bekor_qilish' %}">{% csrf_token %}<button class="havola">So'rovni bekor qilish</button></form>
+      {% else %}
+        {% if oxirgi_rad %}<div class="xabar warning">{{ oxirgi_rad.oqituvchi.get_full_name }} so'rovingizni qabul qilmadi. Boshqa o'qituvchini tanlang.</div>{% endif %}
+        <p>O'qituvchingizni toping va so'rov yuboring:</p>
+        <form method="get" class="qidiruv">
+          <input type="search" name="q" value="{{ q }}" placeholder="Ism, maktab yoki fan bo'yicha qidirish">
+          <button class="tugma kichik">Qidirish</button>
+        </form>
+        {% for t in oqituvchilar %}
+          <div class="sorov">
+            <div><b>{{ t.get_full_name }}</b><br><small>{{ t.maktab }}{% if t.fan %} · {{ t.fan }}{% endif %}</small></div>
+            <form method="post" action="{% url 'oqituvchi_tanlash' %}">{% csrf_token %}
+              <input type="hidden" name="oqituvchi" value="{{ t.pk }}">
+              <button class="tugma kichik">So'rov yuborish</button>
+            </form>
+          </div>
+        {% empty %}
+          <p class="izoh">O'qituvchi topilmadi.</p>
+        {% endfor %}
+      {% endif %}
+    </section>
+  {% endif %}
+</div>
+
+{% if u.oqituvchimi %}
+  <section class="panel">
+    <h2>Mening o'quvchilarim ({{ oquvchilar|length }})</h2>
+    {% if oquvchilar %}
+      <div class="jadval-quti"><table class="jadval">
+        <thead><tr><th>#</th><th>O'quvchi</th><th>Sinf</th><th>Olimpiadalar</th><th>Jami ball</th><th></th></tr></thead>
+        <tbody>
+        {% for o in oquvchilar %}
+          <tr><td>{{ forloop.counter }}</td><td>{{ o.get_full_name }}</td><td>{{ o.get_sinf_display|default:"—" }}</td>
+            <td>{{ o.soni }}</td><td><b>{{ o.jami|default:0 }}</b></td>
+            <td><form method="post" action="{% url 'oquvchini_chiqarish' o.pk %}" onsubmit="return confirm('Ro\'yxatdan chiqarilsinmi?')">{% csrf_token %}<button class="havola kichik-matn">chiqarish</button></form></td></tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}
+      <p class="izoh">Hali o'quvchingiz yo'q.</p>
+    {% endif %}
+  </section>
+{% endif %}
+
+<section class="panel">
+  <h2>🏅 Yutuqlarim tarixi</h2>
+  {% if urinishlar %}
+    <div class="jadval-quti"><table class="jadval">
+      <thead><tr><th>Olimpiada</th><th>Sana</th><th>Ball</th><th>O'rin</th><th>Hujjat</th></tr></thead>
+      <tbody>
+      {% for a in urinishlar %}
+        <tr>
+          <td><a href="{% url 'natija' a.olympiad_id %}">{{ a.olympiad.nomi }}</a></td>
+          <td>{{ a.yakunlangan|date:"d.m.Y" }}</td>
+          <td><b>{{ a.ball }}</b></td>
+          <td>{% if a.sertifikat_bormi %}{{ a.orin }}{% if a.orin <= 3 and a.ball > 0 %} 🥇{% endif %}{% else %}—{% endif %}</td>
+          <td>{% if a.sertifikat_bormi %}<a href="{% url 'sertifikat' a.pk %}">{% if a.diplommi %}📜 Diplom{% else %}📄 Sertifikat{% endif %}</a>{% else %}<small class="izoh">olimpiada tugagach</small>{% endif %}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+  {% else %}
+    <p class="izoh">Hali olimpiadada qatnashmagansiz. {% if not u.oqituvchimi %}<a href="{% url 'demo' %}">Demo testni ishlab ko'ring</a>.{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}

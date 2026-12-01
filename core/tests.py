@@ -6,7 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Attempt, Olympiad, Question, User
+from .models import Attempt, Material, Olympiad, Question, TeacherRequest, User, Video
 
 
 class OlimpiadaTest(TestCase):
@@ -19,17 +19,78 @@ class OlimpiadaTest(TestCase):
                                           variant_c="8", variant_d="9", togri="A", ball=2)
 
     def test_royxatdan_otish(self):
-        r = self.client.post(reverse("royxat"), {
+        r = self.client.post(reverse("royxat_rol", args=["oquvchi"]), {
             "first_name": "Vali", "last_name": "Karimov", "sinf": "3", "maktab": "12-maktab",
             "username": "vali", "password1": "Kuchli-parol-77", "password2": "Kuchli-parol-77",
         })
-        self.assertRedirects(r, reverse("home"))
-        self.assertTrue(User.objects.filter(username="vali", sinf=3).exists())
+        self.assertRedirects(r, reverse("kabinet"))
+        self.assertTrue(User.objects.filter(username="vali", sinf=3, rol="oquvchi").exists())
+
+    def test_oqituvchi_royxati(self):
+        self.client.post(reverse("royxat_rol", args=["oqituvchi"]), {
+            "first_name": "Nodira", "last_name": "Aliyeva", "fan": "Matematika", "maktab": "12-maktab",
+            "username": "nodira", "password1": "Kuchli-parol-77", "password2": "Kuchli-parol-77",
+        })
+        self.assertEqual(User.objects.get(username="nodira").rol, "oqituvchi")
+
+    def test_rol_tanlash_va_notogri_rol_bilan_kirish(self):
+        self.assertContains(self.client.get(reverse("kirish")), "O'qituvchiman")
+        r = self.client.post(reverse("kirish_rol", args=["oqituvchi"]), {"username": "ali", "password": "parol12345"})
+        self.assertContains(r, "quvchi akkaunti")
+        self.assertNotIn("_auth_user_id", self.client.session)
+        r = self.client.post(reverse("kirish_rol", args=["oquvchi"]), {"username": "ali", "password": "parol12345"})
+        self.assertRedirects(r, reverse("kabinet"))
 
     def test_demo_login_talab_qiladi(self):
         r = self.client.get(reverse("demo"))
         self.assertEqual(r.status_code, 302)
         self.assertIn(reverse("kirish"), r["Location"])
+
+    def test_oqituvchi_bilan_boglanish(self):
+        t = User.objects.create_user("ustoz", password="parol12345", first_name="Nodira", rol="oqituvchi", maktab="5-maktab")
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(reverse("kabinet")), "Nodira")
+        self.client.post(reverse("oqituvchi_tanlash"), {"oqituvchi": t.pk})
+        sorov = TeacherRequest.objects.get()
+        self.user.refresh_from_db()
+        self.assertIsNone(self.user.oqituvchi)  # hali qabul qilinmagan
+        # Boshqa o'qituvchi bu so'rovga javob bera olmaydi
+        boshqa = User.objects.create_user("boshqa", password="parol12345", rol="oqituvchi")
+        self.client.force_login(boshqa)
+        self.assertEqual(self.client.post(reverse("sorovga_javob", args=[sorov.pk, "qabul"])).status_code, 404)
+        self.client.force_login(t)
+        self.client.post(reverse("sorovga_javob", args=[sorov.pk, "qabul"]))
+        self.user.refresh_from_db()
+        self.assertEqual(self.user.oqituvchi, t)
+        self.assertContains(self.client.get(reverse("kabinet")), "Ali")
+
+    def test_bolimlar_ochiladi(self):
+        Video.objects.create(yonalish="fan", nomi="Kasrlar", youtube="https://youtu.be/dQw4w9WgXcQ")
+        for nom in ("materiallar", "videodarslar", "reyting", "tolov", "home"):
+            self.assertEqual(self.client.get(reverse(nom)).status_code, 200, nom)
+        self.assertContains(self.client.get(reverse("videodarslar")), "embed/dQw4w9WgXcQ")
+        m = Material.objects.get()  # migratsiyadagi namuna
+        r = self.client.get(reverse("material", args=[m.pk]))
+        self.assertContains(r, "window.print()")
+        self.assertContains(r, "<table>")
+
+    def test_reyting_va_sertifikat(self):
+        self.o.boshlash()
+        self.client.force_login(self.user)
+        self.client.post(reverse("boshlash", args=[self.o.pk]))
+        self.client.post(reverse("yakunlash", args=[self.o.pk]), {f"s{self.s1.id}": "B"})
+        u = Attempt.objects.get()
+        # Olimpiada tugamaguncha reytingda ham, sertifikat ham yo'q
+        self.assertNotContains(self.client.get(reverse("reyting")), "5-maktab")
+        self.assertEqual(self.client.get(reverse("sertifikat", args=[u.pk])).status_code, 302)
+        self.o.tugatish()
+        self.assertContains(self.client.get(reverse("reyting")), "5-maktab")
+        self.assertContains(self.client.get(reverse("reyting") + "?tur=maktab"), "5-maktab")
+        r = self.client.get(reverse("sertifikat", args=[u.pk]))
+        self.assertContains(r, "DIPLOM")  # 1-o'rin
+        # Begona odam sertifikatni ko'ra olmaydi
+        self.client.force_login(User.objects.create_user("begona", password="parol12345"))
+        self.assertEqual(self.client.get(reverse("sertifikat", args=[u.pk])).status_code, 403)
 
     def test_admin_boshlamaguncha_boshlab_bolmaydi(self):
         self.client.force_login(self.user)

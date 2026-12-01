@@ -10,10 +10,20 @@ VARIANTLAR = [("A", "A"), ("B", "B"), ("C", "C"), ("D", "D")]
 
 
 class User(AbstractUser):
+    class Rol(models.TextChoices):
+        OQUVCHI = "oquvchi", "O'quvchi"
+        OQITUVCHI = "oqituvchi", "O'qituvchi"
+
+    rol = models.CharField("Rol", max_length=10, choices=Rol.choices, default=Rol.OQUVCHI)
     sinf = models.PositiveSmallIntegerField("Sinf", choices=SINFLAR, null=True, blank=True)
     maktab = models.CharField("Maktab", max_length=200, blank=True)
     hudud = models.CharField("Viloyat / tuman", max_length=200, blank=True)
     telefon = models.CharField("Telefon raqam", max_length=20, blank=True)
+    fan = models.CharField("Fan (o'qituvchi uchun)", max_length=100, blank=True)
+    oqituvchi = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="oquvchilar",
+        limit_choices_to={"rol": "oqituvchi"}, verbose_name="O'qituvchisi",
+    )
 
     class Meta:
         verbose_name = "Foydalanuvchi"
@@ -21,6 +31,109 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.get_full_name() or self.username
+
+    @property
+    def oqituvchimi(self):
+        return self.rol == self.Rol.OQITUVCHI
+
+
+class TeacherRequest(models.Model):
+    class Holat(models.TextChoices):
+        KUTILMOQDA = "kutilmoqda", "Kutilmoqda"
+        QABUL = "qabul", "Qabul qilingan"
+        RAD = "rad", "Rad etilgan"
+
+    oquvchi = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="yuborgan_sorovlar", verbose_name="O'quvchi")
+    oqituvchi = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="kelgan_sorovlar", verbose_name="O'qituvchi")
+    holat = models.CharField("Holat", max_length=10, choices=Holat.choices, default=Holat.KUTILMOQDA)
+    yaratilgan = models.DateTimeField("Yuborilgan", auto_now_add=True)
+    javob_vaqti = models.DateTimeField("Javob berilgan", null=True, blank=True)
+
+    class Meta:
+        verbose_name = "O'qituvchiga so'rov"
+        verbose_name_plural = "O'qituvchiga so'rovlar"
+        ordering = ["-yaratilgan"]
+
+    def __str__(self):
+        return f"{self.oquvchi} → {self.oqituvchi} ({self.get_holat_display()})"
+
+    def qabul_qilish(self):
+        with transaction.atomic():
+            self.holat, self.javob_vaqti = self.Holat.QABUL, timezone.now()
+            self.save(update_fields=["holat", "javob_vaqti"])
+            self.oquvchi.oqituvchi = self.oqituvchi
+            self.oquvchi.save(update_fields=["oqituvchi"])
+            # Shu o'quvchining boshqa kutilayotgan so'rovlari bekor bo'ladi
+            TeacherRequest.objects.filter(oquvchi=self.oquvchi, holat=self.Holat.KUTILMOQDA).exclude(pk=self.pk) \
+                .update(holat=self.Holat.RAD, javob_vaqti=timezone.now())
+
+    def rad_etish(self):
+        self.holat, self.javob_vaqti = self.Holat.RAD, timezone.now()
+        self.save(update_fields=["holat", "javob_vaqti"])
+
+
+class Material(models.Model):
+    class Tur(models.TextChoices):
+        TAQDIMOT = "taqdimot", "Taqdimotlar"
+        ISH_VARAQ = "ish_varaq", "Ish varaqlari"
+        MEZON = "mezon", "Baholash mezonlari"
+
+    tur = models.CharField("Bo'lim", max_length=12, choices=Tur.choices)
+    nomi = models.CharField("Nomi", max_length=200)
+    sinf = models.PositiveSmallIntegerField("Sinf", choices=SINFLAR, null=True, blank=True, help_text="Bo'sh bo'lsa — barcha sinflar.")
+    fan = models.CharField("Fan", max_length=100, blank=True)
+    tavsif = models.CharField("Qisqa tavsif", max_length=300, blank=True)
+    matn = models.TextField(
+        "Chop etiladigan matn", blank=True,
+        help_text="Bu matn sahifada A4 formatda, chop etishga tayyor ko'rinadi. "
+                  "Oddiy matn yozish mumkin; jadval yoki qalin yozuv kerak bo'lsa HTML ishlatsa bo'ladi "
+                  "(&lt;b&gt;, &lt;table&gt;, &lt;h2&gt; va h.k.).",
+    )
+    havola = models.URLField("Fayl havolasi", blank=True, help_text="Ixtiyoriy: Google Drive, Google Slides va h.k. havolasi.")
+    faol = models.BooleanField("Saytda ko'rinadi", default=True)
+    yaratilgan = models.DateTimeField("Qo'shilgan", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Material"
+        verbose_name_plural = "Materiallar"
+        ordering = ["-yaratilgan"]
+
+    def __str__(self):
+        return self.nomi
+
+    def html_matnmi(self):
+        return "<" in self.matn and ">" in self.matn
+
+
+class Video(models.Model):
+    class Yonalish(models.TextChoices):
+        FAN = "fan", "Fanlar bo'yicha videodarslar"
+        TAYYORGARLIK = "tayyorgarlik", "Olimpiadaga tayyorgarlik"
+        MASALA = "masala", "Masalalar yechish sirlari"
+        MAHORAT = "mahorat", "O'qituvchilar mahorat darslari"
+        PSIXOLOGIK = "psixologik", "Psixologik va tarbiyaviy videolar"
+
+    yonalish = models.CharField("Yo'nalish", max_length=15, choices=Yonalish.choices)
+    nomi = models.CharField("Nomi", max_length=200)
+    youtube = models.URLField("YouTube havolasi", help_text="Masalan: https://www.youtube.com/watch?v=XXXX yoki https://youtu.be/XXXX")
+    tavsif = models.TextField("Tavsif", blank=True)
+    sinf = models.PositiveSmallIntegerField("Sinf", choices=SINFLAR, null=True, blank=True)
+    faol = models.BooleanField("Saytda ko'rinadi", default=True)
+    yaratilgan = models.DateTimeField("Qo'shilgan", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Video dars"
+        verbose_name_plural = "Video darslar"
+        ordering = ["-yaratilgan"]
+
+    def __str__(self):
+        return self.nomi
+
+    @property
+    def youtube_id(self):
+        import re
+        m = re.search(r"(?:v=|youtu\.be/|embed/|shorts/)([A-Za-z0-9_-]{11})", self.youtube)
+        return m.group(1) if m else ""
 
 
 class Olympiad(models.Model):
@@ -154,6 +267,24 @@ class Attempt(models.Model):
         if not self.olympiad.is_demo and self.olympiad.joriy_holat == Olympiad.Holat.TUGAGAN:
             return True
         return self.tugash_vaqti is not None and timezone.now() >= self.tugash_vaqti
+
+    @property
+    def orin(self):
+        """Olimpiadadagi o'rni (bir xil ball — bir xil o'rin)."""
+        if not self.yakunlangan:
+            return None
+        return Attempt.objects.filter(olympiad_id=self.olympiad_id, yakunlangan__isnull=False,
+                                      user__rol=User.Rol.OQUVCHI, ball__gt=self.ball).count() + 1
+
+    @property
+    def sertifikat_bormi(self):
+        """Sertifikat/diplom faqat haqiqiy olimpiada tugagandan keyin beriladi."""
+        return (self.yakunlanganmi and not self.olympiad.is_demo
+                and self.olympiad.joriy_holat == Olympiad.Holat.TUGAGAN)
+
+    @property
+    def diplommi(self):
+        return self.sertifikat_bormi and self.ball > 0 and self.orin <= 3
 
     def yakunlash(self):
         with transaction.atomic():

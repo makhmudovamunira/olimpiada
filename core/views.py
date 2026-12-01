@@ -4,12 +4,14 @@ from datetime import timedelta
 from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
+from django.contrib.auth.forms import AuthenticationForm
 from django.http import Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
-from .forms import RoyxatForm
+from .forms import OqituvchiRoyxatForm, OquvchiRoyxatForm
 from .models import Answer, Attempt, Olympiad, Question
 
 # Vaqt tugaganidan keyin ham oxirgi javoblarni qabul qilish uchun kichik muhlat (internet sekin bo'lsa).
@@ -22,16 +24,61 @@ def home(request):
     return render(request, "core/home.html", {"olimpiadalar": olimpiadalar, "demo": demo})
 
 
-def royxatdan_otish(request):
+ROLLAR = {
+    "oquvchi": ("O'quvchi", OquvchiRoyxatForm),
+    "oqituvchi": ("O'qituvchi", OqituvchiRoyxatForm),
+}
+
+
+def _xavfsiz_next(request):
+    nxt = request.POST.get("next") or request.GET.get("next") or ""
+    if nxt and url_has_allowed_host_and_scheme(nxt, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+        return nxt
+    return ""
+
+
+def rol_tanlash(request):
+    """Kirishdan oldin: 'O'quvchimisiz yoki o'qituvchimisiz?'"""
     if request.user.is_authenticated:
-        return redirect("home")
-    form = RoyxatForm(request.POST or None)
+        return redirect("kabinet")
+    return render(request, "core/rol_tanlash.html", {"next": _xavfsiz_next(request)})
+
+
+def kirish(request, rol):
+    if rol not in ROLLAR:
+        raise Http404
+    if request.user.is_authenticated:
+        return redirect("kabinet")
+    form = AuthenticationForm(request, data=request.POST or None)
+    form.fields["username"].label = "Login"
+    if request.method == "POST" and form.is_valid():
+        user = form.get_user()
+        if user.rol != rol and not user.is_staff:
+            form.add_error(None, f"Bu login {ROLLAR[user.rol][0].lower()} akkaunti. "
+                                 f"Iltimos, «{ROLLAR[user.rol][0]}» bo'limi orqali kiring.")
+        else:
+            login(request, user)
+            return redirect(_xavfsiz_next(request) or "kabinet")
+    return render(request, "core/kirish.html", {
+        "form": form, "rol": rol, "rol_nomi": ROLLAR[rol][0], "next": _xavfsiz_next(request),
+    })
+
+
+def royxatdan_otish(request, rol):
+    if rol not in ROLLAR:
+        raise Http404
+    if request.user.is_authenticated:
+        return redirect("kabinet")
+    rol_nomi, FormCls = ROLLAR[rol]
+    form = FormCls(request.POST or None)
     if request.method == "POST" and form.is_valid():
         user = form.save()
         login(request, user)
         messages.success(request, f"Xush kelibsiz, {user.first_name}! Siz muvaffaqiyatli ro'yxatdan o'tdingiz.")
-        return redirect("home")
-    return render(request, "core/royxat.html", {"form": form})
+        if rol == "oquvchi":
+            messages.info(request, "Endi o'qituvchingizni tanlab, unga so'rov yuborishingiz mumkin.")
+        return redirect(_xavfsiz_next(request) or "kabinet")
+    return render(request, "core/royxat.html", {"form": form, "rol": rol, "rol_nomi": rol_nomi, "next": _xavfsiz_next(request)})
 
 
 def _olimpiada(pk):

@@ -1,0 +1,14 @@
+{% extends "core/base.html" %}
+{% block title %}Kirish — Bilimdon{% endblock %}
+{% block content %}
+<div class="forma-quti">
+  <a class="orqaga" href="{% url 'kirish' %}">← Orqaga</a>
+  <h1>{{ rol_nomi }} sifatida kirish</h1>
+  <form method="post">{% csrf_token %}
+    {% include "core/_form.html" %}
+    {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
+    <button class="tugma toliq" type="submit">Kirish</button>
+  </form>
+  <p class="izoh">Akkauntingiz yo'qmi? <a href="{% url 'royxat_rol' rol %}{% if next %}?next={{ next|urlencode }}{% endif %}">Ro'yxatdan o'ting</a></p>
+</div>
+{% endblock %}

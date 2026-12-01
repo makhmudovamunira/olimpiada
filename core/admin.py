@@ -1,7 +1,7 @@
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 
-from .models import Answer, Attempt, Olympiad, Question, User
+from .models import Answer, Attempt, Material, Olympiad, Question, TeacherRequest, User, Video
 
 admin.site.site_header = "Olimpiada boshqaruvi"
 admin.site.site_title = "Olimpiada admin"
@@ -10,11 +10,20 @@ admin.site.index_title = "Boshqaruv paneli"
 
 @admin.register(User)
 class UserAdmin(DjangoUserAdmin):
-    list_display = ("username", "first_name", "last_name", "sinf", "maktab", "is_staff", "is_superuser")
-    list_filter = ("is_staff", "is_superuser", "sinf")
+    list_display = ("username", "first_name", "last_name", "rol", "sinf", "maktab", "oqituvchi", "is_staff", "is_superuser")
+    list_filter = ("rol", "is_staff", "is_superuser", "sinf")
     search_fields = ("username", "first_name", "last_name", "maktab", "telefon")
+    autocomplete_fields = ("oqituvchi",)
     fieldsets = DjangoUserAdmin.fieldsets + (
-        ("O'quvchi ma'lumotlari", {"fields": ("sinf", "maktab", "hudud", "telefon")}),
+        ("O'quvchi / o'qituvchi ma'lumotlari", {"fields": ("rol", "sinf", "maktab", "hudud", "telefon", "fan", "oqituvchi")}),
+    )
+    add_fieldsets = (
+        (None, {
+            "classes": ("wide",),
+            "description": "Yangi admin qo'shish: login va parolni kiriting, saqlagach «Xodim holati» belgisini qo'yib, "
+                           "guruh (masalan «Savol tuzuvchi») yoki alohida huquqlarni tanlang.",
+            "fields": ("username", "password1", "password2", "first_name", "last_name"),
+        }),
     )
 
     def get_readonly_fields(self, request, obj=None):
@@ -129,3 +138,31 @@ class AttemptAdmin(admin.ModelAdmin):
 
     def has_add_permission(self, request):
         return False
+
+
+@admin.register(TeacherRequest)
+class TeacherRequestAdmin(admin.ModelAdmin):
+    list_display = ("oquvchi", "oqituvchi", "holat", "yaratilgan", "javob_vaqti")
+    list_filter = ("holat",)
+    search_fields = ("oquvchi__first_name", "oquvchi__last_name", "oqituvchi__first_name", "oqituvchi__last_name")
+    readonly_fields = ("oquvchi", "oqituvchi", "yaratilgan", "javob_vaqti")
+
+    def has_add_permission(self, request):
+        return False
+
+
+@admin.register(Material)
+class MaterialAdmin(admin.ModelAdmin):
+    list_display = ("nomi", "tur", "sinf", "fan", "faol", "yaratilgan")
+    list_filter = ("tur", "sinf", "faol")
+    search_fields = ("nomi", "fan", "tavsif")
+    list_editable = ("faol",)
+    fields = ("tur", "nomi", ("sinf", "fan"), "tavsif", "matn", "havola", "faol")
+
+
+@admin.register(Video)
+class VideoAdmin(admin.ModelAdmin):
+    list_display = ("nomi", "yonalish", "sinf", "faol", "yaratilgan")
+    list_filter = ("yonalish", "sinf", "faol")
+    search_fields = ("nomi", "tavsif")
+    list_editable = ("faol",)

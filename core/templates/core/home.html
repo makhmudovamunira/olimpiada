@@ -6,11 +6,18 @@
   <div class="tugmalar">
     {% if demo %}<a class="tugma katta" href="{% url 'demo' %}">🎯 Demo testni ishlash</a>{% endif %}
     {% if not user.is_authenticated %}
-      <a class="tugma katta ikkinchi" href="{% url 'royxat' %}">Ro'yxatdan o'tish</a>
+      <a class="tugma katta ikkinchi" href="{% url 'kirish' %}">Kirish / Ro'yxatdan o'tish</a>
     {% endif %}
   </div>
   {% if not user.is_authenticated %}<p class="izoh">Demo test va olimpiadada qatnashish uchun avval tizimga kiring.</p>{% endif %}
 </section>
+
+<div class="bolimlar">
+  <a href="{% url 'materiallar' %}" class="bolim"><span>📚</span>Materiallar<small>Taqdimotlar, ish varaqlari, mezonlar</small></a>
+  <a href="{% url 'videodarslar' %}" class="bolim"><span>🎬</span>Video darslar<small>Fanlar, tayyorgarlik, masalalar</small></a>
+  <a href="{% url 'reyting' %}" class="bolim"><span>🏆</span>Reyting<small>O'quvchi, maktab, o'qituvchi</small></a>
+  <a href="{% url 'kabinet' %}" class="bolim"><span>👤</span>Shaxsiy kabinet<small>Natijalar, sertifikatlar</small></a>
+</div>
 
 <h2>Olimpiadalar</h2>
 {% if olimpiadalar %}
@@ -31,7 +38,8 @@
 <section class="qanday">
   <h2>Qanday ishlaydi?</h2>
   <ol>
-    <li><b>Ro'yxatdan o'ting</b> — ism, sinf va maktabingizni yozing.</li>
+    <li><b>Ro'yxatdan o'ting</b> — o'quvchi yoki o'qituvchi sifatida.</li>
+    <li><b>O'qituvchingizni tanlang</b> — u qabul qilgach, natijalaringizni kuzatib boradi.</li>
     <li><b>Demo testni ishlang</b> — savollar qanday bo'lishini ko'ring.</li>
     <li><b>Olimpiada boshlanishini kuting</b> — admin boshlaganda hamma bir vaqtda boshlaydi.</li>
     <li><b>Natijangizni ko'ring!</b></li>

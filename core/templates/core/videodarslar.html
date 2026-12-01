@@ -1,0 +1,35 @@
+{% extends "core/base.html" %}
+{% block title %}Video darslar — Bilimdon{% endblock %}
+{% block content %}
+<h1>🎬 Video darslar</h1>
+<div class="tablar">
+  <a class="tab {% if not yonalish %}faol{% endif %}" href="?">Hammasi</a>
+  {% for kod, nom in yonalishlar %}
+    <a class="tab {% if yonalish == kod %}faol{% endif %}" href="?yonalish={{ kod }}">{{ nom }}</a>
+  {% endfor %}
+</div>
+
+{% if videolar %}
+  <div class="videolar">
+    {% for v in videolar %}
+      <div class="video-karta">
+        {% if v.youtube_id %}
+          <div class="video-quti">
+            <iframe src="https://www.youtube-nocookie.com/embed/{{ v.youtube_id }}" title="{{ v.nomi }}" loading="lazy"
+                    allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+          </div>
+        {% else %}
+          <a class="tugma" href="{{ v.youtube }}" target="_blank" rel="noopener">▶ Videoni ochish</a>
+        {% endif %}
+        <div class="video-matn">
+          <span class="belgi holat-started">{{ v.get_yonalish_display }}</span>
+          <h3>{{ v.nomi }}</h3>
+          {% if v.tavsif %}<p>{{ v.tavsif|linebreaksbr }}</p>{% endif %}
+        </div>
+      </div>
+    {% endfor %}
+  </div>
+{% else %}
+  <p class="bosh">Bu yo'nalishda hozircha video yo'q.</p>
+{% endif %}
+{% endblock %}

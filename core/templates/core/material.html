@@ -1,0 +1,32 @@
+{% extends "core/base.html" %}
+{% block title %}{{ m.nomi }} — Bilimdon{% endblock %}
+{% block content %}
+<div class="chop-panel">
+  <a class="orqaga" href="{% url 'materiallar' %}?tur={{ m.tur }}">← {{ m.get_tur_display }}</a>
+  <div class="tugmalar chap">
+    {% if m.matn %}<button class="tugma" type="button" onclick="window.print()">🖨 Chop etish</button>{% endif %}
+    {% if m.havola %}<a class="tugma ikkinchi" href="{{ m.havola }}" target="_blank" rel="noopener">📎 Faylni ochish</a>{% endif %}
+  </div>
+</div>
+
+{% if m.matn %}
+  <article class="a4">
+    <header class="a4-sarlavha">
+      <div class="a4-meta">{{ m.get_tur_display }}{% if m.sinf %} · {{ m.get_sinf_display }}{% endif %}{% if m.fan %} · {{ m.fan }}{% endif %}</div>
+      <h1>{{ m.nomi }}</h1>
+      {% if m.tur == 'ish_varaq' %}
+        <div class="a4-ism">Ism, familiya: <span></span> Sinf: <span class="qisqa"></span> Sana: <span class="qisqa"></span></div>
+      {% endif %}
+    </header>
+    <div class="a4-matn">
+      {% if m.html_matnmi %}{{ m.matn|safe }}{% else %}{{ m.matn|linebreaks }}{% endif %}
+    </div>
+  </article>
+{% else %}
+  <div class="forma-quti keng">
+    <h1>{{ m.nomi }}</h1>
+    {% if m.tavsif %}<p>{{ m.tavsif }}</p>{% endif %}
+    {% if m.havola %}<p>Material fayl ko'rinishida. Ochish uchun yuqoridagi <b>«Faylni ochish»</b> tugmasini bosing — u yerdan ham chop etish mumkin.</p>{% endif %}
+  </div>
+{% endif %}
+{% endblock %}
