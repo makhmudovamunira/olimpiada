@@ -42,6 +42,8 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
 - Testlar: `.venv\Scripts\python.exe manage.py test core`
 - Lokal server: `.venv\Scripts\python.exe manage.py runserver` → http://localhost:8000
 - Lokal admin login/paroli `lokal_admin.txt` da (git'ga kirmaydi)
+- Render'da asosiy admin: `build.sh` har deployda `manage.py asosiy_admin` ni ishga tushiradi — DJANGO_SUPERUSER_USERNAME/PASSWORD
+  bo'yicha yaratadi yoki parolini yangilaydi (parol unutilsa — Render Environment'da o'zgartirish kifoya)
 
 ## Holat / keyingi qadamlar
 1. [x] Loyiha yozildi, lokalda tekshirildi
