@@ -21,15 +21,39 @@ class OlimpiadaTest(TestCase):
     def test_royxatdan_otish(self):
         r = self.client.post(reverse("royxat_rol", args=["oquvchi"]), {
             "first_name": "Vali", "last_name": "Karimov", "sinf": "3", "maktab": "12-maktab",
-            "username": "vali", "password1": "Kuchli-parol-77", "password2": "Kuchli-parol-77",
+            "username": "vali2016", "password1": "1234", "password2": "1234",
         })
         self.assertRedirects(r, reverse("kabinet"))
-        self.assertTrue(User.objects.filter(username="vali", sinf=3, rol="oquvchi").exists())
+        self.assertTrue(User.objects.filter(username="vali2016", sinf=3, rol="oquvchi").exists())
+
+    def test_login_va_parol_qoidalari(self):
+        User.objects.create_user("bekzod1", password="x")
+        asosiy = {"first_name": "Vali", "last_name": "K", "sinf": "3", "maktab": "12-maktab"}
+        holatlar = {
+            "abc12": "kamida 6",              # qisqa
+            "1bekzod": "lotin harfi",         # raqam bilan boshlangan
+            "_bekzod": "lotin harfi",         # belgi bilan boshlangan
+            "bek zod1": "faqat lotin",        # bo'sh joy
+            "BEKZOD1": "band",                # boshqasiniki bilan bir xil (katta-kichik harf farqi yo'q)
+        }
+        for login, xato in holatlar.items():
+            r = self.client.post(reverse("royxat_rol", args=["oquvchi"]),
+                                 {**asosiy, "username": login, "password1": "1234", "password2": "1234"})
+            self.assertContains(r, xato, msg_prefix=login)
+            self.assertFalse(User.objects.filter(username=login).exists(), login)
+        # Parol 3 ta belgi — rad etiladi
+        r = self.client.post(reverse("royxat_rol", args=["oquvchi"]),
+                             {**asosiy, "username": "sardor", "password1": "123", "password2": "123"})
+        self.assertFalse(User.objects.filter(username="sardor").exists())
+        # 6 ta faqat harf — qabul qilinadi (raqam shart emas)
+        self.client.post(reverse("royxat_rol", args=["oquvchi"]),
+                         {**asosiy, "username": "sardor", "password1": "abcd", "password2": "abcd"})
+        self.assertTrue(User.objects.filter(username="sardor").exists())
 
     def test_oqituvchi_royxati(self):
         self.client.post(reverse("royxat_rol", args=["oqituvchi"]), {
             "first_name": "Nodira", "last_name": "Aliyeva", "fan": "Matematika", "maktab": "12-maktab",
-            "username": "nodira", "password1": "Kuchli-parol-77", "password2": "Kuchli-parol-77",
+            "username": "nodira", "password1": "Kuchli-parol-77", "password2": "Kuchli-parol-77",  # 6 ta harf
         })
         self.assertEqual(User.objects.get(username="nodira").rol, "oqituvchi")
 

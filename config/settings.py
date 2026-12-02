@@ -73,10 +73,9 @@ DATABASES = {
 
 AUTH_USER_MODEL = "core.User"
 
+# Foydalanuvchi talabi: parol kamida 4 ta belgi (boshqa cheklov yo'q — kichik o'quvchilar uchun qulay).
 AUTH_PASSWORD_VALIDATORS = [
-    {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
-    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 6}},
-    {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
+    {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator", "OPTIONS": {"min_length": 4}},
 ]
 
 LOGIN_URL = "kirish"

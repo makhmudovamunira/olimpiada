@@ -2,6 +2,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
+from django.core.validators import MinLengthValidator, RegexValidator
 from django.db import models, transaction
 from django.utils import timezone
 
@@ -9,7 +10,21 @@ SINFLAR = [(i, f"{i}-sinf") for i in range(1, 5)]
 VARIANTLAR = [("A", "A"), ("B", "B"), ("C", "C"), ("D", "D")]
 
 
+LOGIN_YORDAM = ("Kamida 6 ta belgi, lotin harfi bilan boshlansin. Keyin harf, raqam yoki @ . + - _ belgilari "
+                "bo'lishi mumkin (shart emas). Masalan: ali2016")
+
+
 class User(AbstractUser):
+    username = models.CharField(
+        "Login", max_length=150, unique=True, help_text=LOGIN_YORDAM,
+        validators=[
+            MinLengthValidator(6, "Login kamida 6 ta belgidan iborat bo'lishi kerak."),
+            RegexValidator(r"^[A-Za-z]", "Login lotin harfi (a–z) bilan boshlanishi kerak."),
+            RegexValidator(r"^[A-Za-z0-9@.+_-]+$", "Loginda faqat lotin harflari, raqamlar va @ . + - _ belgilari bo'lishi mumkin."),
+        ],
+        error_messages={"unique": "Bu login band. Boshqa login tanlang."},
+    )
+
     class Rol(models.TextChoices):
         OQUVCHI = "oquvchi", "O'quvchi"
         OQITUVCHI = "oqituvchi", "O'qituvchi"

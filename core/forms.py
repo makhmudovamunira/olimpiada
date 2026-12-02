@@ -1,6 +1,17 @@
+from django import forms
 from django.contrib.auth.forms import UserCreationForm
 
-from .models import User
+from .models import LOGIN_YORDAM, User
+
+
+class LoginTekshiruv:
+    """Login boshqa foydalanuvchinikiga katta-kichik harfdan qat'i nazar o'xshamasin (Ali2016 = ali2016)."""
+
+    def clean_username(self):
+        login = self.cleaned_data.get("username", "")
+        if login and User.objects.filter(username__iexact=login).exists():
+            raise forms.ValidationError("Bu login band. Boshqa login tanlang.")
+        return login
 
 LABELS = {
     "first_name": "Ism",
@@ -8,12 +19,12 @@ LABELS = {
     "username": "Login (kirish uchun nom)",
 }
 HELP = {
-    "username": "Faqat lotin harflari, raqamlar va @ . + - _ belgilari. Masalan: ali2016",
+    "username": LOGIN_YORDAM,
     "maktab": "Masalan: Toshkent shahar, 110-maktab",
 }
 
 
-class OquvchiRoyxatForm(UserCreationForm):
+class OquvchiRoyxatForm(LoginTekshiruv, UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = User
         fields = ("first_name", "last_name", "sinf", "maktab", "hudud", "telefon", "username")
@@ -34,7 +45,7 @@ class OquvchiRoyxatForm(UserCreationForm):
         return user
 
 
-class OqituvchiRoyxatForm(UserCreationForm):
+class OqituvchiRoyxatForm(LoginTekshiruv, UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = User
         fields = ("first_name", "last_name", "fan", "maktab", "hudud", "telefon", "username")
