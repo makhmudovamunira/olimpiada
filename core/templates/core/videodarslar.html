@@ -8,6 +8,14 @@
     <a class="tab {% if yonalish == kod %}faol{% endif %}" href="?yonalish={{ kod }}">{{ nom }}</a>
   {% endfor %}
 </div>
+{% if yonalish == 'fan' %}
+  <div class="tablar fanlar">
+    <a class="tab kichik {% if not fan %}faol{% endif %}" href="?yonalish=fan">Barcha fanlar</a>
+    {% for kod, nom in fanlar %}
+      <a class="tab kichik {% if fan == kod %}faol{% endif %}" href="?yonalish=fan&amp;fan={{ kod }}">{{ nom }}</a>
+    {% endfor %}
+  </div>
+{% endif %}
 
 {% if videolar %}
   <div class="videolar">
@@ -23,6 +31,7 @@
         {% endif %}
         <div class="video-matn">
           <span class="belgi holat-started">{{ v.get_yonalish_display }}</span>
+          {% if v.fan %}<span class="belgi holat-draft">{{ v.get_fan_display }}</span>{% endif %}
           <h3>{{ v.nomi }}</h3>
           {% if v.tavsif %}<p>{{ v.tavsif|linebreaksbr }}</p>{% endif %}
         </div>

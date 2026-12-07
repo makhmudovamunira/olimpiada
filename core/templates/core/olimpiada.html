@@ -2,13 +2,22 @@
 {% block title %}{{ o.nomi }} — Bilimdon{% endblock %}
 {% block content %}
 <div class="forma-quti keng markaz">
-  {% if o.is_demo %}<span class="belgi holat-started">Demo test</span>{% endif %}
+  {% if o.rasm_versiya and o.rasm_turi %}
+    <img class="olimp-rasm" src="{% url 'olimpiada_rasm' o.pk %}?v={{ o.rasm_versiya }}" alt="{{ o.nomi }}">
+  {% endif %}
+  {% if o.is_demo %}<span class="belgi holat-started">Demo test</span>
+  {% else %}<span class="belgi holat-{{ holat }}">{{ o.joriy_holat_nomi }}</span>{% endif %}
   <h1>{{ o.nomi }}</h1>
   {% if o.tavsif %}<p>{{ o.tavsif|linebreaksbr }}</p>{% endif %}
-  <p class="malumot">
-    {% if o.sinf %}{{ o.get_sinf_display }}{% else %}1–4-sinflar{% endif %}
-    · 📝 {{ savollar_soni }} ta savol · ⏱ {{ o.davomiyligi }} daqiqa
-  </p>
+
+  <div class="olimp-malumot">
+    <div><span>🎓</span><b>{% if o.sinf %}{{ o.get_sinf_display }}{% else %}1–4-sinflar{% endif %}</b><small>Kimlar uchun</small></div>
+    <div><span>📝</span><b>{{ savollar_soni }} ta</b><small>Savollar soni</small></div>
+    <div><span>⏱</span><b>{{ o.davomiyligi }} daqiqa</b><small>Ishlash uchun vaqt</small></div>
+    {% if not o.is_demo and o.deadline %}
+      <div><span>📅</span><b>{{ o.deadline|date:"d.m.Y H:i" }}</b><small>Deadline</small></div>
+    {% endif %}
+  </div>
 
   {% if urinish and urinish.yakunlanganmi and not o.is_demo %}
     <p class="katta-matn">✅ Siz bu olimpiadani yakunlagansiz.</p>
@@ -17,12 +26,18 @@
   {% elif holat == 'draft' %}
     <div class="kutish" id="kutish">
       <div class="soat">⏳</div>
-      <p class="katta-matn">Olimpiada hali boshlanmagan</p>
-      <p>Admin olimpiadani boshlashi bilan bu sahifa <b>o'zi yangilanadi</b>. Sahifani yopmang.</p>
+      <p class="katta-matn">Olimpiada hali ochilmagan</p>
+      {% if o.boshlanish %}<p>Ochilish vaqti: <b>{{ o.boshlanish|date:"d.m.Y H:i" }}</b></p>{% endif %}
+      <p>Olimpiada ochilishi bilan bu sahifa <b>o'zi yangilanadi</b>.</p>
     </div>
 
   {% elif holat == 'started' %}
-    {% if not o.is_demo %}<p>Olimpiada <b>{{ o.tugash_vaqti|time:"H:i" }}</b> da hamma uchun bir vaqtda tugaydi.</p>{% endif %}
+    {% if not o.is_demo and not urinish %}
+      <p>Testni <b>o'zingizga qulay vaqtda</b> boshlang. Boshlaganingizdan keyin <b>{{ o.davomiyligi }} daqiqa</b> vaqtingiz bo'ladi.</p>
+      {% if vaqt_kam %}
+        <div class="xabar warning">⚠ Deadline'gacha <b>{{ deadlinegacha }} daqiqa</b> qoldi — vaqtingiz shu bilan cheklanadi.</div>
+      {% endif %}
+    {% endif %}
     <form method="post" action="{% url 'boshlash' o.pk %}">{% csrf_token %}
       <button class="tugma katta" type="submit">
         {% if urinish and not urinish.yakunlanganmi %}▶ Davom ettirish{% elif urinish and o.is_demo %}🔁 Qaytadan ishlash{% else %}▶ Testni boshlash{% endif %}
@@ -33,9 +48,9 @@
     {% endif %}
 
   {% else %}
-    <p class="katta-matn">Olimpiada tugagan.</p>
+    <p class="katta-matn">Olimpiada yakunlangan.</p>
     {% if urinish %}<a class="tugma katta" href="{% url 'natija' o.pk %}">Natijani ko'rish</a>
-    {% else %}<p>Siz bu olimpiadada qatnashmagansiz.</p>{% endif %}
+    {% else %}<p>Deadline tugagan — endi qatnashib bo'lmaydi.</p>{% endif %}
   {% endif %}
 </div>
 {% endblock %}
@@ -43,7 +58,7 @@
 {% block scripts %}
 {% if holat == 'draft' %}
 <script>
-  // Har 5 soniyada olimpiada boshlandimi — tekshiramiz.
+  // Har 5 soniyada olimpiada ochildimi — tekshiramiz.
   setInterval(async () => {
     try {
       const r = await fetch("{% url 'holat' o.pk %}");

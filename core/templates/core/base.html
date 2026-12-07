@@ -12,27 +12,35 @@
 <body>
   <header class="tepa">
     <div class="ichki">
+      <button type="button" class="menyu-tugma" id="menyu-tugma" aria-label="Menyuni ochish" aria-controls="yon-panel" aria-expanded="false">☰</button>
       <a class="logo" href="{% url 'home' %}">🏆 Bilimdon</a>
-      <nav class="menyu">
-        <a href="{% url 'home' %}">Olimpiadalar</a>
-        <a href="{% url 'materiallar' %}">Materiallar</a>
-        <a href="{% url 'videodarslar' %}">Video darslar</a>
-        <a href="{% url 'reyting' %}">Reyting</a>
-        <a href="{% url 'tolov' %}">To'lov</a>
-      </nav>
-      <nav class="ong">
-        {% if user.is_authenticated %}
-          <a href="{% url 'kabinet' %}">👤 {{ user.first_name|default:user.username }}</a>
-          <form method="post" action="{% url 'chiqish' %}" class="inline">{% csrf_token %}
-            <button type="submit" class="havola">Chiqish</button>
-          </form>
-        {% else %}
-          <a class="tugma kichik" href="{% url 'kirish' %}">Kirish</a>
-        {% endif %}
-        {% if not user.is_authenticated or user.is_staff %}
-          <a class="admin-tugma" href="{% url 'admin:index' %}" title="Adminlar uchun">🔐 Admin</a>
-        {% endif %}
-      </nav>
+      <div class="panel-fon" id="panel-fon"></div>
+      <div class="yon-panel" id="yon-panel">
+        <div class="yon-panel-bosh">
+          <span class="logo">🏆 Bilimdon</span>
+          <button type="button" class="yopish-tugma" id="panel-yopish" aria-label="Menyuni yopish">✕</button>
+        </div>
+        <nav class="menyu">
+          <a href="{% url 'home' %}"><span>🏆</span> Olimpiadalar</a>
+          <a href="{% url 'materiallar' %}"><span>📚</span> Materiallar</a>
+          <a href="{% url 'videodarslar' %}"><span>🎬</span> Video darslar</a>
+          <a href="{% url 'reyting' %}"><span>📊</span> Reyting</a>
+          <a href="{% url 'tolov' %}"><span>💳</span> To'lov</a>
+        </nav>
+        <nav class="ong">
+          {% if user.is_authenticated %}
+            <a href="{% url 'kabinet' %}">👤 {{ user.first_name|default:user.username }}</a>
+            <form method="post" action="{% url 'chiqish' %}" class="inline">{% csrf_token %}
+              <button type="submit" class="havola">Chiqish</button>
+            </form>
+          {% else %}
+            <a class="tugma kichik" href="{% url 'kirish' %}">Kirish</a>
+          {% endif %}
+          {% if not user.is_authenticated or user.is_staff %}
+            <a class="admin-tugma" href="{% url 'admin:index' %}" title="Adminlar uchun">🔐 Admin</a>
+          {% endif %}
+        </nav>
+      </div>
     </div>
   </header>
 
@@ -44,6 +52,21 @@
   </main>
 
   <footer class="ichki pastki">© Bilimdon olimpiadasi</footer>
+  <script>
+    // Telefonda yon menyu
+    (function () {
+      const tugma = document.getElementById("menyu-tugma"), fon = document.getElementById("panel-fon");
+      function och(ha) {
+        document.body.classList.toggle("panel-ochiq", ha);
+        tugma.setAttribute("aria-expanded", ha);
+      }
+      tugma.addEventListener("click", () => och(true));
+      fon.addEventListener("click", () => och(false));
+      document.getElementById("panel-yopish").addEventListener("click", () => och(false));
+      document.addEventListener("keydown", e => { if (e.key === "Escape") och(false); });
+      document.querySelectorAll("#yon-panel a").forEach(a => a.addEventListener("click", () => och(false)));
+    })();
+  </script>
   {% block scripts %}{% endblock %}
 </body>
 </html>

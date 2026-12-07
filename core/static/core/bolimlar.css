@@ -10,7 +10,53 @@
   color: var(--kul) !important; background: var(--oq);
 }
 .admin-tugma:hover { border-color: var(--asosiy); color: var(--asosiy) !important; }
-@media (max-width: 760px) { .menyu { order: 3; flex-basis: 100%; padding-bottom: 8px; } }
+.menyu a span { display: none; }
+
+/* Yon panel: kompyuterda oddiy qator, telefonda chapdan chiqadi */
+.yon-panel { display: flex; align-items: center; gap: 8px 18px; flex: 1; }
+.yon-panel-bosh, .menyu-tugma, .panel-fon { display: none; }
+.menyu-tugma, .yopish-tugma {
+  background: none; border: 0; font-size: 1.6rem; line-height: 1; cursor: pointer; color: var(--matn);
+  padding: 6px 10px; border-radius: 10px;
+}
+.menyu-tugma:hover, .yopish-tugma:hover { background: var(--asosiy-och); }
+
+@media (max-width: 760px) {
+  .tepa .ichki { flex-wrap: nowrap; justify-content: flex-start; }
+  .menyu-tugma { display: block; margin-left: -8px; }
+  .yon-panel {
+    position: fixed; top: 0; left: 0; bottom: 0; width: min(300px, 85vw); z-index: 30;
+    flex-direction: column; align-items: stretch; gap: 0; padding: 12px 16px 24px;
+    background: var(--oq); box-shadow: 4px 0 24px rgba(0, 0, 0, .15); overflow-y: auto;
+    transform: translateX(-105%); transition: transform .25s ease; visibility: hidden;
+  }
+  .panel-ochiq .yon-panel { transform: none; visibility: visible; }
+  .yon-panel-bosh { display: flex; align-items: center; justify-content: space-between; padding-bottom: 10px; border-bottom: 1px solid var(--chegara); margin-bottom: 8px; }
+  .menyu { flex-direction: column; align-items: stretch; flex: 0 0 auto; gap: 2px; }
+  .menyu a { display: flex; align-items: center; gap: 12px; padding: 12px 10px; border-radius: 10px; font-size: 1.05rem; }
+  .menyu a span { display: inline; font-size: 1.2rem; width: 1.6rem; text-align: center; }
+  .menyu a:hover { background: var(--asosiy-och); }
+  .ong { flex-direction: column; align-items: stretch; gap: 10px; margin-top: 12px; padding-top: 14px; border-top: 1px solid var(--chegara); }
+  .ong a, .ong .havola { padding: 8px 10px; text-align: left; }
+  .ong .tugma, .ong .admin-tugma { text-align: center; }
+  .panel-fon {
+    display: block; position: fixed; inset: 0; z-index: 25; background: rgba(15, 23, 42, .45);
+    opacity: 0; pointer-events: none; transition: opacity .25s;
+  }
+  .panel-ochiq .panel-fon { opacity: 1; pointer-events: auto; }
+  body.panel-ochiq { overflow: hidden; }
+}
+
+/* ---------- Olimpiada ---------- */
+.olimp-rasm { width: 100%; max-height: 280px; object-fit: cover; border-radius: 12px; margin-bottom: 12px; }
+.karta-rasm { width: calc(100% + 36px); margin: -18px -18px 12px; height: 150px; object-fit: cover; border-radius: var(--radius) var(--radius) 0 0; display: block; }
+.karta-deadline { display: block; color: var(--kul); margin-top: 2px; }
+.olimp-malumot { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 10px; margin: 16px 0 20px; }
+.olimp-malumot div { background: var(--fon); border: 1px solid var(--chegara); border-radius: 12px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; }
+.olimp-malumot span { font-size: 1.4rem; }
+.olimp-malumot small { color: var(--kul); font-size: .8rem; }
+.tablar.fanlar { margin-top: -4px; }
+.tab.kichik { padding: 5px 12px; font-size: .88rem; }
 
 .orqaga { display: inline-block; margin-bottom: 8px; text-decoration: none; font-weight: 600; }
 .kichik-matn { font-size: .85rem; }

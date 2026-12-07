@@ -4,15 +4,18 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db.models import Avg, Case, Count, Q, Sum, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
-from .models import SINFLAR, Attempt, Material, Olympiad, TeacherRequest, User, Video
+from .models import FANLAR, SINFLAR, Attempt, Material, Olympiad, TeacherRequest, User, Video
 
 
 def _tugagan_olimpiadalar():
     """Reyting va sertifikatlar uchun faqat tugagan haqiqiy olimpiadalar hisoblanadi."""
-    return [o.id for o in Olympiad.objects.filter(is_demo=False).exclude(holat=Olympiad.Holat.TAYYORLANMOQDA)
-            if o.joriy_holat == Olympiad.Holat.TUGAGAN]
+    tugaganlar = list(Olympiad.objects.filter(is_demo=False, deadline__lte=timezone.now()).defer("rasm"))
+    for o in tugaganlar:
+        o.vaqti_tugaganlarni_yakunlash()  # deadline'da ishlab turganlarning natijasi ham hisoblansin
+    return [o.id for o in tugaganlar]
 
 
 # ---------------- Kabinet ----------------
@@ -143,11 +146,15 @@ def material(request, pk):
 
 def videodarslar(request):
     yonalish = request.GET.get("yonalish", "")
+    fan = request.GET.get("fan", "")
     qs = Video.objects.filter(faol=True)
     if yonalish in Video.Yonalish.values:
         qs = qs.filter(yonalish=yonalish)
+    if yonalish == Video.Yonalish.FAN and fan in dict(FANLAR):
+        qs = qs.filter(fan=fan)
     return render(request, "core/videodarslar.html", {
         "videolar": qs, "yonalishlar": Video.Yonalish.choices, "yonalish": yonalish,
+        "fanlar": FANLAR, "fan": fan,
     })
 
 

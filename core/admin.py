@@ -1,5 +1,13 @@
+from django import forms
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
+from django.core.exceptions import PermissionDenied
+from django.db.models import Avg, Count
+from django.shortcuts import get_object_or_404
+from django.template.response import TemplateResponse
+from django.urls import path, reverse
+from django.utils import timezone
+from django.utils.html import format_html
 
 from .models import Answer, Attempt, Material, Olympiad, Question, TeacherRequest, User, Video
 
@@ -56,18 +64,109 @@ class QuestionInline(admin.StackedInline):
         return ()
 
 
+RASM_TURLARI = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG": "image/png", b"GIF8": "image/gif"}
+RASM_MAX = 2 * 1024 * 1024  # 2 MB
+
+
+def _rasm_turi(bosh):
+    for imzo, tur in RASM_TURLARI.items():
+        if bosh.startswith(imzo):
+            return tur
+    if bosh[:4] == b"RIFF" and bosh[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+class OlympiadForm(forms.ModelForm):
+    rasm_fayl = forms.FileField(
+        label="Rasm yuklash", required=False,
+        help_text="JPG, PNG, WEBP yoki GIF, 2 MB gacha. Rasm bazada saqlanadi, o'chib ketmaydi.",
+    )
+    rasmni_ochirish = forms.BooleanField(label="Rasmni o'chirish", required=False)
+
+    class Meta:
+        model = Olympiad
+        fields = "__all__"
+
+    def clean_rasm_fayl(self):
+        f = self.cleaned_data.get("rasm_fayl")
+        if not f:
+            return f
+        if f.size > RASM_MAX:
+            raise forms.ValidationError("Rasm 2 MB dan katta. Kichikroq rasm tanlang.")
+        bosh = f.read(16)
+        f.seek(0)
+        tur = _rasm_turi(bosh)
+        if not tur:
+            raise forms.ValidationError("Faqat JPG, PNG, WEBP yoki GIF rasm yuklash mumkin.")
+        f.rasm_turi = tur
+        return f
+
+    def save(self, commit=True):
+        o = super().save(commit=False)
+        f = self.cleaned_data.get("rasm_fayl")
+        if f:
+            o.rasm, o.rasm_turi = f.read(), f.rasm_turi
+            o.rasm_versiya += 1
+        elif self.cleaned_data.get("rasmni_ochirish"):
+            o.rasm, o.rasm_turi = None, ""
+            o.rasm_versiya += 1
+        if commit:
+            o.save()
+            self.save_m2m()
+        return o
+
+
 @admin.register(Olympiad)
 class OlympiadAdmin(admin.ModelAdmin):
-    list_display = ("nomi", "sinf", "holat_korinishi", "savollar_soni", "jami_ball", "davomiyligi", "elon_qilingan", "is_demo")
-    list_filter = ("holat", "sinf", "is_demo")
+    form = OlympiadForm
+    list_display = ("nomi", "sinf", "holat_korinishi", "boshlanish", "deadline", "savollar_soni", "jami_ball",
+                    "davomiyligi", "elon_qilingan", "is_demo")
+    list_filter = ("sinf", "is_demo")
     search_fields = ("nomi",)
-    readonly_fields = ("holat", "boshlangan_vaqt")
     inlines = [QuestionInline]
-    actions = ["boshlash", "tugatish"]
+    actions = ["ochish", "yopish"]
+    fieldsets = (
+        (None, {"fields": ("nomi", "tavsif", "sinf", "is_demo", "elon_qilingan", "natijani_korsatish")}),
+        ("Rasm", {"fields": ("rasm_korinishi", "rasm_fayl", "rasmni_ochirish")}),
+        ("Vaqt", {
+            "description": "O'quvchilar ochilish vaqti bilan deadline orasida, o'zlariga qulay paytda testni boshlaydi. "
+                           "Har kimga «ishlash uchun vaqt» beriladi, lekin deadline'dan oshmaydi.",
+            "fields": ("davomiyligi", ("boshlanish", "deadline")),
+        }),
+    )
+
+    def get_readonly_fields(self, request, obj=None):
+        ro = ["rasm_korinishi"]
+        if not request.user.has_perm("core.boshqarish_olympiad"):
+            ro += ["boshlanish", "deadline"]
+        return ro
+
+    def get_list_display(self, request):
+        ld = list(super().get_list_display(request))
+        if request.user.has_perm("core.view_attempt"):
+            ld.insert(1, "statistika_havola")
+        return ld
+
+    def get_urls(self):
+        return [
+            path("<int:pk>/statistika/", self.admin_site.admin_view(self.statistika_view), name="core_olympiad_statistika"),
+        ] + super().get_urls()
+
+    @admin.display(description="Rasm")
+    def rasm_korinishi(self, obj):
+        if obj and obj.rasm:
+            return format_html('<img src="{}" style="max-width:320px;max-height:200px;border-radius:8px">',
+                               reverse("olimpiada_rasm", args=[obj.pk]) + f"?v={obj.rasm_versiya}")
+        return "Rasm yo'q"
+
+    @admin.display(description="Statistika")
+    def statistika_havola(self, obj):
+        return format_html('<a href="{}">📊 Ko\'rish</a>', reverse("admin:core_olympiad_statistika", args=[obj.pk]))
 
     @admin.display(description="Holat")
     def holat_korinishi(self, obj):
-        return obj.Holat(obj.joriy_holat).label
+        return obj.joriy_holat_nomi
 
     @admin.display(description="Savollar soni")
     def savollar_soni(self, obj):
@@ -80,29 +179,91 @@ class OlympiadAdmin(admin.ModelAdmin):
     def has_boshqarish_permission(self, request):
         return request.user.has_perm("core.boshqarish_olympiad")
 
-    @admin.action(description="▶ Tanlangan olimpiadani BOSHLASH (hamma uchun)", permissions=["boshqarish"])
-    def boshlash(self, request, queryset):
+    @admin.action(description="▶ Tanlangan olimpiadani hozir OCHISH", permissions=["boshqarish"])
+    def ochish(self, request, queryset):
         for o in queryset:
             if o.is_demo:
-                self.message_user(request, f"«{o}» demo test — uni boshlash shart emas.", messages.WARNING)
+                self.message_user(request, f"«{o}» demo test — u doim ochiq.", messages.WARNING)
             elif not o.savollar.exists():
-                self.message_user(request, f"«{o}»da savollar yo'q, boshlab bo'lmaydi.", messages.ERROR)
-            elif o.joriy_holat == Olympiad.Holat.BOSHLANGAN:
-                self.message_user(request, f"«{o}» allaqachon boshlangan.", messages.WARNING)
+                self.message_user(request, f"«{o}»da savollar yo'q, ochib bo'lmaydi.", messages.ERROR)
+            elif not o.deadline or o.deadline <= timezone.now():
+                self.message_user(request, f"«{o}» uchun avval kelajakdagi deadline belgilang.", messages.ERROR)
+            elif o.faolmi:
+                self.message_user(request, f"«{o}» allaqachon ochiq.", messages.WARNING)
             else:
-                if not o.elon_qilingan:
-                    o.elon_qilingan = True
-                    o.save(update_fields=["elon_qilingan"])
-                o.boshlash()
-                self.message_user(request, f"«{o}» boshlandi! {o.davomiyligi} daqiqadan keyin avtomatik tugaydi.", messages.SUCCESS)
+                o.ochish()
+                self.message_user(request, f"«{o}» ochildi! Deadline: {timezone.localtime(o.deadline):%d.%m.%Y %H:%M}.",
+                                  messages.SUCCESS)
 
-    @admin.action(description="■ Tanlangan olimpiadani TUGATISH", permissions=["boshqarish"])
-    def tugatish(self, request, queryset):
+    @admin.action(description="■ Tanlangan olimpiadani hozir YOPISH", permissions=["boshqarish"])
+    def yopish(self, request, queryset):
         for o in queryset.exclude(is_demo=True):
-            o.tugatish()
-            for u in o.urinishlar.filter(yakunlangan__isnull=True):
-                u.yakunlash()
-            self.message_user(request, f"«{o}» tugatildi.", messages.SUCCESS)
+            o.yopish()
+            self.message_user(request, f"«{o}» yopildi.", messages.SUCCESS)
+
+    def statistika_view(self, request, pk):
+        if not request.user.has_perm("core.view_attempt"):
+            raise PermissionDenied
+        o = get_object_or_404(Olympiad, pk=pk)
+        o.vaqti_tugaganlarni_yakunlash()
+        ctx = {**self.admin_site.each_context(request), "opts": self.model._meta, "o": o,
+               "title": f"Statistika: {o.nomi}", **statistika(o)}
+        return TemplateResponse(request, "admin/core/olympiad/statistika.html", ctx)
+
+
+def statistika(o):
+    """Admin uchun olimpiada statistikasi."""
+    urinishlar = o.urinishlar.select_related("user")
+    savollar = list(o.savollar.all())
+    jami_ball = sum(s.ball for s in savollar) or 1
+    yakunlangan = [u for u in urinishlar if u.yakunlangan]
+    ballar = [u.ball for u in yakunlangan]
+
+    # Ball taqsimoti (foizda)
+    oraliqlar = [(0, 20), (20, 40), (40, 60), (60, 80), (80, 101)]
+    taqsimot = []
+    for a, b in oraliqlar:
+        n = sum(1 for x in ballar if a <= x * 100 / jami_ball < b)
+        taqsimot.append({"nom": f"{a}–{min(b, 100)}%", "soni": n,
+                         "foiz": round(n * 100 / len(ballar)) if ballar else 0})
+
+    # Savollar bo'yicha
+    javoblar = Answer.objects.filter(attempt__olympiad=o, attempt__yakunlangan__isnull=False)
+    hisob = {}
+    for qid, v, n in javoblar.values_list("question_id", "tanlangan").annotate(n=Count("id")):
+        hisob.setdefault(qid, {})[v] = n
+    savol_stat = []
+    for i, s in enumerate(savollar, 1):
+        h = hisob.get(s.id, {})
+        togri = h.get(s.togri, 0)
+        n = len(yakunlangan)
+        savol_stat.append({
+            "raqam": i, "savol": s, "togri": togri, "javobsiz": n - sum(h.values()),
+            "foiz": round(togri * 100 / n) if n else 0,
+            "variantlar": [(k, h.get(k, 0), k == s.togri) for k in "ABCD"],
+        })
+
+    sarflangan = [(u.yakunlangan - u.boshlangan).total_seconds() / 60 for u in yakunlangan]
+    sinflar = (o.urinishlar.filter(yakunlangan__isnull=False)
+               .values("user__sinf").annotate(soni=Count("id"), ortacha=Avg("ball")).order_by("user__sinf"))
+    maktablar = (o.urinishlar.filter(yakunlangan__isnull=False).exclude(user__maktab="")
+                 .values("user__maktab").annotate(soni=Count("id"), ortacha=Avg("ball")).order_by("-ortacha")[:10])
+    return {
+        "qatnashchilar": len(urinishlar),
+        "yakunlaganlar": len(yakunlangan),
+        "jarayonda": len(urinishlar) - len(yakunlangan),
+        "ortacha": round(sum(ballar) / len(ballar), 1) if ballar else 0,
+        "eng_yuqori": max(ballar, default=0),
+        "eng_past": min(ballar, default=0),
+        "jami_ball": sum(s.ball for s in savollar),
+        "savollar_soni": len(savollar),
+        "ortacha_vaqt": round(sum(sarflangan) / len(sarflangan), 1) if sarflangan else 0,
+        "taqsimot": taqsimot,
+        "savol_stat": savol_stat,
+        "sinflar": sinflar,
+        "maktablar": maktablar,
+        "top": sorted(yakunlangan, key=lambda u: (-u.ball, u.yakunlangan - u.boshlangan))[:10],
+    }
 
 
 class AnswerInline(admin.TabularInline):
@@ -162,7 +323,8 @@ class MaterialAdmin(admin.ModelAdmin):
 
 @admin.register(Video)
 class VideoAdmin(admin.ModelAdmin):
-    list_display = ("nomi", "yonalish", "sinf", "faol", "yaratilgan")
-    list_filter = ("yonalish", "sinf", "faol")
+    list_display = ("nomi", "yonalish", "fan", "sinf", "faol", "yaratilgan")
+    list_filter = ("yonalish", "fan", "sinf", "faol")
+    fields = ("yonalish", "fan", "nomi", "youtube", "tavsif", "sinf", "faol")
     search_fields = ("nomi", "tavsif")
     list_editable = ("faol",)

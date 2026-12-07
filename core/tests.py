@@ -9,6 +9,13 @@ from django.utils import timezone
 from .models import Attempt, Material, Olympiad, Question, TeacherRequest, User, Video
 
 
+def och(o, deadline_daqiqa=120):
+    """Olimpiadani hozir ochadi, deadline — shuncha daqiqadan keyin."""
+    o.deadline = timezone.now() + timedelta(minutes=deadline_daqiqa)
+    o.save()
+    o.ochish()
+
+
 class OlimpiadaTest(TestCase):
     def setUp(self):
         self.user = User.objects.create_user("ali", password="parol12345", first_name="Ali", sinf=2, maktab="5-maktab")
@@ -99,7 +106,7 @@ class OlimpiadaTest(TestCase):
         self.assertContains(r, "<table>")
 
     def test_reyting_va_sertifikat(self):
-        self.o.boshlash()
+        och(self.o)
         self.client.force_login(self.user)
         self.client.post(reverse("boshlash", args=[self.o.pk]))
         self.client.post(reverse("yakunlash", args=[self.o.pk]), {f"s{self.s1.id}": "B"})
@@ -107,7 +114,7 @@ class OlimpiadaTest(TestCase):
         # Olimpiada tugamaguncha reytingda ham, sertifikat ham yo'q
         self.assertNotContains(self.client.get(reverse("reyting")), "5-maktab")
         self.assertEqual(self.client.get(reverse("sertifikat", args=[u.pk])).status_code, 302)
-        self.o.tugatish()
+        self.o.yopish()
         self.assertContains(self.client.get(reverse("reyting")), "5-maktab")
         self.assertContains(self.client.get(reverse("reyting") + "?tur=maktab"), "5-maktab")
         r = self.client.get(reverse("sertifikat", args=[u.pk]))
@@ -116,14 +123,14 @@ class OlimpiadaTest(TestCase):
         self.client.force_login(User.objects.create_user("begona", password="parol12345"))
         self.assertEqual(self.client.get(reverse("sertifikat", args=[u.pk])).status_code, 403)
 
-    def test_admin_boshlamaguncha_boshlab_bolmaydi(self):
+    def test_ochilmaguncha_boshlab_bolmaydi(self):
         self.client.force_login(self.user)
         self.client.post(reverse("boshlash", args=[self.o.pk]))
         self.assertFalse(Attempt.objects.exists())
         self.assertEqual(self.client.get(reverse("holat", args=[self.o.pk])).json()["holat"], "draft")
 
     def test_toliq_jarayon(self):
-        self.o.boshlash()
+        och(self.o)
         self.client.force_login(self.user)
         r = self.client.post(reverse("boshlash", args=[self.o.pk]))
         self.assertRedirects(r, reverse("test", args=[self.o.pk]))
@@ -139,10 +146,11 @@ class OlimpiadaTest(TestCase):
         self.assertRedirects(r, reverse("natija", args=[self.o.pk]))
 
     def test_vaqt_tugasa_javob_qabul_qilinmaydi(self):
-        self.o.boshlash()
+        och(self.o)
         self.client.force_login(self.user)
         self.client.post(reverse("boshlash", args=[self.o.pk]))
-        Olympiad.objects.filter(pk=self.o.pk).update(boshlangan_vaqt=timezone.now() - timedelta(minutes=31))
+        # Har kimning vaqti o'zi boshlagan paytdan hisoblanadi
+        Attempt.objects.update(boshlangan=timezone.now() - timedelta(minutes=31))
         r = self.client.post(reverse("javob", args=[self.o.pk]), json.dumps({"savol": self.s1.id, "variant": "B"}),
                              content_type="application/json")
         self.assertEqual(r.status_code, 400)
@@ -160,7 +168,7 @@ class OlimpiadaTest(TestCase):
     def test_sinf_cheklovi(self):
         self.o.sinf = 4
         self.o.save()
-        self.o.boshlash()
+        och(self.o)
         self.client.force_login(self.user)
         self.client.post(reverse("boshlash", args=[self.o.pk]))
         self.assertFalse(Attempt.objects.exists())
@@ -173,9 +181,58 @@ class OlimpiadaTest(TestCase):
         # Olimpiada qo'sha oladi, lekin boshlay olmaydi, natijalarni ko'ra olmaydi
         self.assertEqual(self.client.get(reverse("admin:core_olympiad_add")).status_code, 200)
         r = self.client.get(reverse("admin:core_olympiad_changelist"))
-        self.assertNotContains(r, "BOSHLASH")
+        self.assertNotContains(r, "OCHISH")
         self.assertEqual(self.client.get(reverse("admin:core_attempt_changelist")).status_code, 403)
         # Asosiy adminda boshlash tugmasi bor
         self.client.force_login(boss)
         r = self.client.get(reverse("admin:core_olympiad_changelist"))
-        self.assertContains(r, "BOSHLASH")
+        self.assertContains(r, "OCHISH")
+
+    def test_har_kim_oz_vaqtida_deadline_bilan(self):
+        och(self.o, deadline_daqiqa=10)  # deadline 10 daqiqadan keyin, ishlash vaqti 30 daqiqa
+        self.client.force_login(self.user)
+        self.assertContains(self.client.get(reverse("olimpiada", args=[self.o.pk])), "Deadline'gacha <b>")
+        self.client.post(reverse("boshlash", args=[self.o.pk]))
+        u = Attempt.objects.get()
+        self.assertEqual(u.tugash_vaqti, self.o.deadline)  # deadline'dan oshmaydi
+        # Deadline o'tgach yangi o'quvchi qatnasha olmaydi
+        Olympiad.objects.filter(pk=self.o.pk).update(deadline=timezone.now() - timedelta(seconds=1))
+        boshqa = User.objects.create_user("boshqa1", password="parol12345", sinf=2)
+        self.client.force_login(boshqa)
+        self.client.post(reverse("boshlash", args=[self.o.pk]))
+        self.assertEqual(Attempt.objects.count(), 1)
+        self.assertContains(self.client.get(reverse("olimpiada", args=[self.o.pk])), "qatnashib bo'lmaydi")
+
+    def test_rasm_va_statistika(self):
+        boss = User.objects.create_superuser("boss", "b@x.uz", "parol12345")
+        self.client.force_login(boss)
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 50
+        r = self.client.post(reverse("admin:core_olympiad_change", args=[self.o.pk]), {
+            "nomi": "Matematika", "davomiyligi": 30, "elon_qilingan": "on", "natijani_korsatish": "on",
+            "rasm_fayl": SimpleUploadedFile("r.png", png, "image/png"),
+            "savollar-TOTAL_FORMS": 0, "savollar-INITIAL_FORMS": 0,
+        })
+        self.assertEqual(r.status_code, 302, getattr(r, "context", None) and r.context["adminform"].form.errors)
+        r = self.client.get(reverse("olimpiada_rasm", args=[self.o.pk]))
+        self.assertEqual((r["Content-Type"], r.content), ("image/png", png))
+        # Statistika
+        och(self.o)
+        Attempt.objects.create(user=self.user, olympiad=self.o).yakunlash()
+        r = self.client.get(reverse("admin:core_olympiad_statistika", args=[self.o.pk]))
+        self.assertContains(r, "Qatnashchilar")
+        self.assertContains(r, "Ali")
+        # Savol tuzuvchi statistikani ko'ra olmaydi
+        tuz = User.objects.create_user("tuzuvchi", password="parol12345", is_staff=True)
+        tuz.groups.add(Group.objects.get(name="Savol tuzuvchi"))
+        self.client.force_login(tuz)
+        self.assertEqual(self.client.get(reverse("admin:core_olympiad_statistika", args=[self.o.pk])).status_code, 403)
+
+    def test_video_fanlar(self):
+        Video.objects.create(yonalish="fan", fan="informatika", nomi="Skretch", youtube="https://youtu.be/dQw4w9WgXcQ")
+        Video.objects.create(yonalish="fan", fan="ona_tili", nomi="Unlilar", youtube="https://youtu.be/dQw4w9WgXcQ")
+        r = self.client.get(reverse("videodarslar") + "?yonalish=fan&fan=informatika")
+        self.assertContains(r, "Skretch")
+        self.assertNotContains(r, "Unlilar")
+        self.assertContains(r, "Sun&#x27;iy intellekt")
+        self.assertNotContains(self.client.get(reverse("videodarslar")), "tayyorgarlik")

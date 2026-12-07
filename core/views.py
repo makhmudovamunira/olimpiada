@@ -5,7 +5,8 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
-from django.http import Http404, JsonResponse
+from django.db.models import Count
+from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.utils.http import url_has_allowed_host_and_scheme
@@ -19,7 +20,7 @@ MUHLAT = timedelta(seconds=30)
 
 
 def home(request):
-    olimpiadalar = Olympiad.objects.filter(is_demo=False, elon_qilingan=True)
+    olimpiadalar = Olympiad.objects.filter(is_demo=False, elon_qilingan=True).defer("rasm")         .annotate(savollar_soni=Count("savollar"))
     demo = Olympiad.objects.filter(is_demo=True).first()
     return render(request, "core/home.html", {"olimpiadalar": olimpiadalar, "demo": demo})
 
@@ -107,12 +108,26 @@ def olimpiada(request, pk):
     urinish = _urinish(request, pk)
     if urinish and not urinish.yakunlanganmi and urinish.vaqt_tugadimi:
         urinish.yakunlash()
+    holat_ = o.joriy_holat
+    qolgan = o.deadlinegacha_daqiqa
     return render(request, "core/olimpiada.html", {
         "o": o,
         "urinish": urinish,
-        "holat": o.joriy_holat,
+        "holat": holat_,
         "savollar_soni": o.savollar.count(),
+        # Deadline yaqin bo'lsa ogohlantiramiz: vaqt to'liq berilmaydi
+        "vaqt_kam": holat_ == "started" and not urinish and qolgan is not None and qolgan < o.davomiyligi,
+        "deadlinegacha": qolgan,
     })
+
+
+def olimpiada_rasm(request, pk):
+    o = get_object_or_404(Olympiad, pk=pk)
+    if not o.rasm or not (o.is_demo or o.elon_qilingan or request.user.is_staff):
+        raise Http404
+    r = HttpResponse(bytes(o.rasm), content_type=o.rasm_turi or "image/jpeg")
+    r["Cache-Control"] = "public, max-age=86400"
+    return r
 
 
 @login_required
@@ -125,8 +140,12 @@ def holat(request, pk):
 @require_POST
 def boshlash(request, pk):
     o = _olimpiada(pk)
-    if not o.faolmi:
-        messages.error(request, "Olimpiada hozir ochiq emas.")
+    urinish = _urinish(request, pk)
+    if not o.faolmi and not (urinish and urinish.yakunlanganmi):
+        if o.joriy_holat == Olympiad.Holat.TUGAGAN:
+            messages.error(request, "Olimpiada deadline'i tugagan, endi qatnashib bo'lmaydi.")
+        else:
+            messages.error(request, "Olimpiada hali ochilmagan.")
         return redirect("olimpiada", pk=pk)
     if not o.savollar.exists():
         messages.error(request, "Bu testda hali savollar yo'q.")
@@ -135,7 +154,6 @@ def boshlash(request, pk):
         messages.error(request, f"Bu olimpiada faqat {o.get_sinf_display()} o'quvchilari uchun.")
         return redirect("olimpiada", pk=pk)
 
-    urinish = _urinish(request, pk)
     if urinish and o.is_demo and (urinish.yakunlanganmi or urinish.vaqt_tugadimi):
         urinish.delete()  # Demo testni qaytadan ishlash mumkin
         urinish = None

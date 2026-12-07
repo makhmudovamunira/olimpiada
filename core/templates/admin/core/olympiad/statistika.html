@@ -1,0 +1,139 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  .stat-kartalar { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 10px 0 24px; }
+  .stat-karta { border: 1px solid var(--hairline-color); border-radius: 10px; padding: 14px; background: var(--body-bg); }
+  .stat-karta b { display: block; font-size: 1.7rem; color: var(--link-fg); margin-bottom: 2px; }
+  .stat-karta span { color: var(--body-quiet-color); }
+  .stat-bolim { margin-bottom: 28px; }
+  .stat-bolim h2 { font-size: 1.1rem; margin: 0 0 10px; }
+  .chiziq { display: flex; align-items: center; gap: 10px; margin: 6px 0; }
+  .chiziq .nom { width: 90px; flex-shrink: 0; }
+  .chiziq .fon { flex: 1; background: var(--darkened-bg); border-radius: 6px; height: 22px; overflow: hidden; }
+  .chiziq .ich { height: 100%; background: var(--link-fg); border-radius: 6px; min-width: 2px; }
+  .chiziq .son { width: 70px; text-align: right; }
+  .stat-jadval { width: 100%; }
+  .stat-jadval td, .stat-jadval th { vertical-align: middle; }
+  .togri-v { font-weight: 700; color: #16a34a; }
+  .foiz { display: inline-block; min-width: 44px; padding: 2px 8px; border-radius: 99px; text-align: center; font-weight: 700; }
+  .foiz.past { background: #fee2e2; color: #991b1b; }
+  .foiz.orta { background: #fef3c7; color: #92400e; }
+  .foiz.yuqori { background: #dcfce7; color: #166534; }
+  .savol-matn { max-width: 420px; }
+</style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate 'Home' %}</a>
+  &rsaquo; <a href="{% url 'admin:app_list' app_label=opts.app_label %}">{{ opts.app_config.verbose_name }}</a>
+  &rsaquo; <a href="{% url 'admin:core_olympiad_changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; <a href="{% url 'admin:core_olympiad_change' o.pk %}">{{ o }}</a>
+  &rsaquo; Statistika
+</div>
+{% endblock %}
+
+{% block content %}
+<p>
+  Holat: <b>{{ o.joriy_holat_nomi }}</b>
+  {% if o.boshlanish %} · Ochilgan: {{ o.boshlanish|date:"d.m.Y H:i" }}{% endif %}
+  {% if o.deadline %} · Deadline: {{ o.deadline|date:"d.m.Y H:i" }}{% endif %}
+  · Savollar: {{ savollar_soni }} ta · Ishlash vaqti: {{ o.davomiyligi }} daqiqa · Jami ball: {{ jami_ball }}
+</p>
+
+<div class="stat-kartalar">
+  <div class="stat-karta"><b>{{ qatnashchilar }}</b><span>Qatnashchilar</span></div>
+  <div class="stat-karta"><b>{{ yakunlaganlar }}</b><span>Yakunlaganlar</span></div>
+  <div class="stat-karta"><b>{{ jarayonda }}</b><span>Hozir ishlayapti</span></div>
+  <div class="stat-karta"><b>{{ ortacha }}</b><span>O'rtacha ball (/{{ jami_ball }})</span></div>
+  <div class="stat-karta"><b>{{ eng_yuqori }}</b><span>Eng yuqori ball</span></div>
+  <div class="stat-karta"><b>{{ eng_past }}</b><span>Eng past ball</span></div>
+  <div class="stat-karta"><b>{{ ortacha_vaqt }}</b><span>O'rtacha sarflangan vaqt (daqiqa)</span></div>
+</div>
+
+{% if not yakunlaganlar %}
+  <p>Hozircha hech kim testni yakunlamagan.</p>
+{% else %}
+
+<div class="stat-bolim">
+  <h2>Ball taqsimoti</h2>
+  {% for t in taqsimot %}
+    <div class="chiziq">
+      <span class="nom">{{ t.nom }}</span>
+      <span class="fon"><span class="ich" style="width: {{ t.foiz }}%; display:block"></span></span>
+      <span class="son">{{ t.soni }} ta ({{ t.foiz }}%)</span>
+    </div>
+  {% endfor %}
+</div>
+
+<div class="stat-bolim">
+  <h2>Savollar bo'yicha</h2>
+  <table class="stat-jadval">
+    <thead><tr><th>#</th><th>Savol</th><th>To'g'ri javob</th><th>A</th><th>B</th><th>C</th><th>D</th><th>Javobsiz</th><th>To'g'ri %</th></tr></thead>
+    <tbody>
+    {% for s in savol_stat %}
+      <tr>
+        <td>{{ s.raqam }}</td>
+        <td class="savol-matn">{{ s.savol.matn|truncatechars:90 }}</td>
+        <td><b>{{ s.savol.togri }}</b></td>
+        {% for harf, soni, togrimi in s.variantlar %}<td{% if togrimi %} class="togri-v"{% endif %}>{{ soni }}</td>{% endfor %}
+        <td>{{ s.javobsiz }}</td>
+        <td><span class="foiz {% if s.foiz < 40 %}past{% elif s.foiz < 70 %}orta{% else %}yuqori{% endif %}">{{ s.foiz }}%</span></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p class="help">Qizil — ko'pchilik xato qilgan savollar (40% dan kam to'g'ri).</p>
+</div>
+
+<div class="stat-bolim">
+  <h2>Eng yaxshi 10 ta qatnashchi</h2>
+  <table class="stat-jadval">
+    <thead><tr><th>O'rin</th><th>O'quvchi</th><th>Sinf</th><th>Maktab</th><th>Ball</th><th>To'g'ri</th><th>Sarflangan vaqt</th></tr></thead>
+    <tbody>
+    {% for u in top %}
+      <tr>
+        <td>{{ forloop.counter }}</td>
+        <td><a href="{% url 'admin:core_attempt_change' u.pk %}">{{ u.user }}</a></td>
+        <td>{{ u.user.get_sinf_display|default:"—" }}</td>
+        <td>{{ u.user.maktab|default:"—" }}</td>
+        <td><b>{{ u.ball }}</b></td>
+        <td>{{ u.togri_soni }} / {{ savollar_soni }}</td>
+        <td>{{ u.boshlangan|timesince:u.yakunlangan }}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <p><a href="{% url 'admin:core_attempt_changelist' %}?olympiad__id__exact={{ o.pk }}">Barcha natijalarni ko'rish →</a></p>
+</div>
+
+<div class="stat-bolim">
+  <h2>Sinflar bo'yicha</h2>
+  <table class="stat-jadval">
+    <thead><tr><th>Sinf</th><th>Qatnashchilar</th><th>O'rtacha ball</th></tr></thead>
+    <tbody>
+    {% for s in sinflar %}
+      <tr><td>{% if s.user__sinf %}{{ s.user__sinf }}-sinf{% else %}—{% endif %}</td><td>{{ s.soni }}</td><td>{{ s.ortacha|floatformat:1 }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+{% if maktablar %}
+<div class="stat-bolim">
+  <h2>Maktablar (o'rtacha ball bo'yicha, eng yaxshi 10 ta)</h2>
+  <table class="stat-jadval">
+    <thead><tr><th>Maktab</th><th>Qatnashchilar</th><th>O'rtacha ball</th></tr></thead>
+    <tbody>
+    {% for m in maktablar %}
+      <tr><td>{{ m.user__maktab }}</td><td>{{ m.soni }}</td><td>{{ m.ortacha|floatformat:1 }}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endif %}
+
+{% endif %}
+{% endblock %}

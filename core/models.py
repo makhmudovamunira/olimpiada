@@ -8,6 +8,17 @@ from django.utils import timezone
 
 SINFLAR = [(i, f"{i}-sinf") for i in range(1, 5)]
 VARIANTLAR = [("A", "A"), ("B", "B"), ("C", "C"), ("D", "D")]
+FANLAR = [
+    ("matematika", "Matematika"),
+    ("tanqidiy", "Tanqidiy fikrlash"),
+    ("mantiqiy", "Mantiqiy matematika"),
+    ("ona_tili", "Ona tili"),
+    ("oqish", "O'qish savodxonligi"),
+    ("tabiiy", "Tabiiy fan"),
+    ("informatika", "Informatika"),
+    ("suniy_intellekt", "Sun'iy intellekt"),
+    ("tarbiya", "Tarbiya"),
+]
 
 
 LOGIN_YORDAM = ("Kamida 6 ta belgi, lotin harfi bilan boshlansin. Keyin harf, raqam yoki @ . + - _ belgilari "
@@ -123,12 +134,13 @@ class Material(models.Model):
 class Video(models.Model):
     class Yonalish(models.TextChoices):
         FAN = "fan", "Fanlar bo'yicha videodarslar"
-        TAYYORGARLIK = "tayyorgarlik", "Olimpiadaga tayyorgarlik"
         MASALA = "masala", "Masalalar yechish sirlari"
         MAHORAT = "mahorat", "O'qituvchilar mahorat darslari"
         PSIXOLOGIK = "psixologik", "Psixologik va tarbiyaviy videolar"
 
     yonalish = models.CharField("Yo'nalish", max_length=15, choices=Yonalish.choices)
+    fan = models.CharField("Fan", max_length=20, choices=FANLAR, blank=True,
+                           help_text="«Fanlar bo'yicha videodarslar» yo'nalishi uchun fanni tanlang.")
     nomi = models.CharField("Nomi", max_length=200)
     youtube = models.URLField("YouTube havolasi", help_text="Masalan: https://www.youtube.com/watch?v=XXXX yoki https://youtu.be/XXXX")
     tavsif = models.TextField("Tavsif", blank=True)
@@ -144,6 +156,11 @@ class Video(models.Model):
     def __str__(self):
         return self.nomi
 
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.yonalish == self.Yonalish.FAN and not self.fan:
+            raise ValidationError({"fan": "Fanlar bo'yicha video uchun fanni tanlang."})
+
     @property
     def youtube_id(self):
         import re
@@ -153,9 +170,9 @@ class Video(models.Model):
 
 class Olympiad(models.Model):
     class Holat(models.TextChoices):
-        TAYYORLANMOQDA = "draft", "Tayyorlanmoqda"
-        BOSHLANGAN = "started", "Boshlangan"
-        TUGAGAN = "finished", "Tugagan"
+        TAYYORLANMOQDA = "draft", "Hali ochilmagan"
+        BOSHLANGAN = "started", "Ochiq"
+        TUGAGAN = "finished", "Yakunlangan"
 
     nomi = models.CharField("Nomi", max_length=200)
     tavsif = models.TextField("Tavsif", blank=True)
@@ -163,43 +180,59 @@ class Olympiad(models.Model):
         "Sinf", choices=SINFLAR, null=True, blank=True,
         help_text="Bo'sh qoldirilsa, barcha sinflar qatnasha oladi.",
     )
-    davomiyligi = models.PositiveIntegerField("Davomiyligi (daqiqa)", default=30)
+    davomiyligi = models.PositiveIntegerField(
+        "Ishlash uchun vaqt (daqiqa)", default=30,
+        help_text="Har bir o'quvchi testni boshlagan paytidan shuncha daqiqa ishlaydi.",
+    )
+    boshlanish = models.DateTimeField(
+        "Ochilish vaqti", null=True, blank=True,
+        help_text="Shu vaqtdan boshlab o'quvchilar o'zlariga qulay paytda testni boshlay oladi. "
+                  "Bo'sh bo'lsa — olimpiada hali ochilmagan.",
+    )
+    deadline = models.DateTimeField(
+        "Deadline (yopilish vaqti)", null=True, blank=True,
+        help_text="Shu vaqtdan keyin qatnashib bo'lmaydi. Ishlayotganlarning vaqti ham shu paytda tugaydi.",
+    )
+    rasm = models.BinaryField("Rasm", null=True, blank=True, editable=False)
+    rasm_turi = models.CharField(max_length=30, blank=True, editable=False)
+    rasm_versiya = models.PositiveIntegerField(default=0, editable=False)
     is_demo = models.BooleanField(
         "Demo test", default=False,
-        help_text="Demo test har doim ochiq va uni qayta-qayta ishlash mumkin. Admin boshlashi shart emas.",
+        help_text="Demo test har doim ochiq va uni qayta-qayta ishlash mumkin.",
     )
     elon_qilingan = models.BooleanField(
         "Bosh sahifada ko'rsatish", default=False,
-        help_text="Belgilansa, o'quvchilar olimpiadani bosh sahifada ko'radi (boshlanishini kutadi).",
+        help_text="Belgilansa, o'quvchilar olimpiadani bosh sahifada ko'radi.",
     )
     natijani_korsatish = models.BooleanField("Natijani o'quvchiga darhol ko'rsatish", default=True)
-    holat = models.CharField("Holat", max_length=10, choices=Holat.choices, default=Holat.TAYYORLANMOQDA)
-    boshlangan_vaqt = models.DateTimeField("Boshlangan vaqt", null=True, blank=True)
     yaratilgan = models.DateTimeField("Yaratilgan", auto_now_add=True)
 
     class Meta:
         verbose_name = "Olimpiada"
         verbose_name_plural = "Olimpiadalar"
         ordering = ["-yaratilgan"]
-        permissions = [("boshqarish_olympiad", "Olimpiadani boshlay va tugata oladi")]
+        permissions = [("boshqarish_olympiad", "Olimpiadani ocha va yopa oladi")]
 
     def __str__(self):
         return self.nomi
 
-    @property
-    def tugash_vaqti(self):
-        if self.boshlangan_vaqt:
-            return self.boshlangan_vaqt + timedelta(minutes=self.davomiyligi)
-        return None
+    def clean(self):
+        from django.core.exceptions import ValidationError
+        if self.boshlanish and self.deadline and self.deadline <= self.boshlanish:
+            raise ValidationError({"deadline": "Deadline ochilish vaqtidan keyin bo'lishi kerak."})
+        if self.boshlanish and not self.deadline and not self.is_demo:
+            raise ValidationError({"deadline": "Ochilish vaqti belgilangan bo'lsa, deadline ham kerak."})
 
     @property
     def joriy_holat(self):
-        """Vaqt tugagan bo'lsa, admin tugatmagan bo'lsa ham 'tugagan' deb hisoblanadi."""
         if self.is_demo:
             return self.Holat.BOSHLANGAN
-        if self.holat == self.Holat.BOSHLANGAN and timezone.now() >= self.tugash_vaqti:
+        now = timezone.now()
+        if not self.boshlanish or now < self.boshlanish:
+            return self.Holat.TAYYORLANMOQDA
+        if self.deadline and now >= self.deadline:
             return self.Holat.TUGAGAN
-        return self.holat
+        return self.Holat.BOSHLANGAN
 
     @property
     def joriy_holat_nomi(self):
@@ -209,14 +242,33 @@ class Olympiad(models.Model):
     def faolmi(self):
         return self.joriy_holat == self.Holat.BOSHLANGAN
 
-    def boshlash(self):
-        self.holat = self.Holat.BOSHLANGAN
-        self.boshlangan_vaqt = timezone.now()
-        self.save(update_fields=["holat", "boshlangan_vaqt"])
+    @property
+    def deadlinegacha_daqiqa(self):
+        """Deadline'gacha qolgan to'liq daqiqalar (ochiq olimpiada uchun)."""
+        if self.is_demo or not self.deadline:
+            return None
+        return max(0, int((self.deadline - timezone.now()).total_seconds() // 60))
 
-    def tugatish(self):
-        self.holat = self.Holat.TUGAGAN
-        self.save(update_fields=["holat"])
+    def ochish(self):
+        """Admin «hozir ochish» bosganda."""
+        now = timezone.now()
+        if not self.boshlanish or self.boshlanish > now:
+            self.boshlanish = now
+        self.elon_qilingan = True
+        self.save(update_fields=["boshlanish", "elon_qilingan"])
+
+    def yopish(self):
+        """Admin «hozir yopish» bosganda: deadline hozirga suriladi, ishlayotganlar yakunlanadi."""
+        self.deadline = timezone.now()
+        if not self.boshlanish:
+            self.boshlanish = self.deadline
+        self.save(update_fields=["boshlanish", "deadline"])
+        self.vaqti_tugaganlarni_yakunlash()
+
+    def vaqti_tugaganlarni_yakunlash(self):
+        for u in self.urinishlar.filter(yakunlangan__isnull=True).select_related("olympiad"):
+            if u.vaqt_tugadimi:
+                u.yakunlash()
 
     def jami_ball(self):
         return sum(s.ball for s in self.savollar.all())
@@ -268,10 +320,12 @@ class Attempt(models.Model):
 
     @property
     def tugash_vaqti(self):
-        """Haqiqiy olimpiadada hamma uchun bir xil vaqtda tugaydi; demoda har kim o'z vaqtida."""
-        if self.olympiad.is_demo:
-            return self.boshlangan + timedelta(minutes=self.olympiad.davomiyligi)
-        return self.olympiad.tugash_vaqti
+        """Har kim o'zi boshlagan paytdan hisoblanadi, lekin deadline'dan oshmaydi."""
+        tugash = self.boshlangan + timedelta(minutes=self.olympiad.davomiyligi)
+        deadline = self.olympiad.deadline
+        if not self.olympiad.is_demo and deadline and deadline < tugash:
+            return deadline
+        return tugash
 
     @property
     def yakunlanganmi(self):
@@ -279,9 +333,7 @@ class Attempt(models.Model):
 
     @property
     def vaqt_tugadimi(self):
-        if not self.olympiad.is_demo and self.olympiad.joriy_holat == Olympiad.Holat.TUGAGAN:
-            return True
-        return self.tugash_vaqti is not None and timezone.now() >= self.tugash_vaqti
+        return timezone.now() >= self.tugash_vaqti
 
     @property
     def orin(self):

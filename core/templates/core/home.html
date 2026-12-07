@@ -14,7 +14,7 @@
 
 <div class="bolimlar">
   <a href="{% url 'materiallar' %}" class="bolim"><span>📚</span>Materiallar<small>Taqdimotlar, ish varaqlari, mezonlar</small></a>
-  <a href="{% url 'videodarslar' %}" class="bolim"><span>🎬</span>Video darslar<small>Fanlar, tayyorgarlik, masalalar</small></a>
+  <a href="{% url 'videodarslar' %}" class="bolim"><span>🎬</span>Video darslar<small>Fanlar, masalalar, mahorat darslari</small></a>
   <a href="{% url 'reyting' %}" class="bolim"><span>🏆</span>Reyting<small>O'quvchi, maktab, o'qituvchi</small></a>
   <a href="{% url 'kabinet' %}" class="bolim"><span>👤</span>Shaxsiy kabinet<small>Natijalar, sertifikatlar</small></a>
 </div>
@@ -24,10 +24,12 @@
   <div class="kartalar">
     {% for o in olimpiadalar %}
       <a class="karta" href="{% url 'olimpiada' o.pk %}">
+        {% if o.rasm_turi %}<img class="karta-rasm" src="{% url 'olimpiada_rasm' o.pk %}?v={{ o.rasm_versiya }}" alt="" loading="lazy">{% endif %}
         <span class="belgi holat-{{ o.joriy_holat }}">{{ o.joriy_holat_nomi }}</span>
         <h3>{{ o.nomi }}</h3>
         <p>{{ o.tavsif|truncatewords:20 }}</p>
-        <small>{% if o.sinf %}{{ o.get_sinf_display }}{% else %}1–4-sinflar{% endif %} · ⏱ {{ o.davomiyligi }} daqiqa</small>
+        <small>{% if o.sinf %}{{ o.get_sinf_display }}{% else %}1–4-sinflar{% endif %} · 📝 {{ o.savollar_soni }} ta savol · ⏱ {{ o.davomiyligi }} daqiqa</small>
+        {% if o.deadline %}<small class="karta-deadline">📅 Deadline: {{ o.deadline|date:"d.m.Y H:i" }}</small>{% endif %}
       </a>
     {% endfor %}
   </div>
@@ -41,7 +43,7 @@
     <li><b>Ro'yxatdan o'ting</b> — o'quvchi yoki o'qituvchi sifatida.</li>
     <li><b>O'qituvchingizni tanlang</b> — u qabul qilgach, natijalaringizni kuzatib boradi.</li>
     <li><b>Demo testni ishlang</b> — savollar qanday bo'lishini ko'ring.</li>
-    <li><b>Olimpiada boshlanishini kuting</b> — admin boshlaganda hamma bir vaqtda boshlaydi.</li>
+    <li><b>Olimpiadada qatnashing</b> — ochilgandan keyin o'zingizga qulay vaqtda boshlang, faqat deadline'gacha ulguring.</li>
     <li><b>Natijangizni ko'ring!</b></li>
   </ol>
 </section>

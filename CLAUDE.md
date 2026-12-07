@@ -16,8 +16,8 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
 ## Talablar (2026-12-01 kelishilgan) — BAJARILGAN
 - Asosiy sahifa, login, ro'yxatdan o'tish (ism, familiya, sinf, maktab, hudud, telefon)
 - Demo test — login talab qiladi, istalgancha qayta ishlanadi (migratsiyada 6 savol bilan yaratiladi)
-- Olimpiada faqat admin "BOSHLASH" bosganda hamma uchun bir vaqtda boshlanadi; davomiylik tugagach avtomatik yopiladi.
-  Kutayotgan o'quvchi sahifasi har 5 soniyada holatni tekshirib, o'zi yangilanadi.
+- (3-bosqichda o'zgardi, pastga qarang) Olimpiada ochilmagan bo'lsa, kutayotgan o'quvchi sahifasi har 5 soniyada
+  holatni tekshirib, o'zi yangilanadi.
 - Savollar sonini savol tuzuvchi belgilaydi; har savolda 4 variant (A–D); ballni `ball_belgilash` huquqi bor admin belgilaydi
 - Bir nechta admin: asosiy admin (superuser) boshqalarga huquq beradi. Tayyor guruhlar:
   "Savol tuzuvchi", "Ball belgilovchi", "Olimpiada boshqaruvchi", "Natijalarni ko'ruvchi"
@@ -34,8 +34,19 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
 - Foydalanuvchi 1–2-bo'limlar kerak emas dedi.
 - Fayllar havola orqali (Render bepul diskida yuklangan fayllar o'chib ketadi).
 
+## 3-bosqich (2026-12-07) — BAJARILGAN
+- Video darslar: "Olimpiadaga tayyorgarlik" yo'nalishi olib tashlandi; "Fanlar bo'yicha" ichida fan tanlanadi
+  (`FANLAR`: matematika, tanqidiy fikrlash, mantiqiy matematika, ona tili, o'qish savodxonligi, tabiiy fan,
+  informatika, sun'iy intellekt, tarbiya) — sahifada fan tablari.
+- Telefonda menyu ☰ tugmasi bilan chapdan chiqadigan yon panel.
+- Olimpiada endi "admin BOSHLASH" emas: `boshlanish` (ochilish) va `deadline`. Har o'quvchi o'zi boshlagan paytdan
+  `davomiyligi` daqiqa ishlaydi, lekin deadline'dan oshmaydi; deadline'dan keyin qatnashib bo'lmaydi.
+  Admin action'lari: "hozir OCHISH" / "hozir YOPISH".
+- Olimpiada rasmi admin'da yuklanadi va bazada saqlanadi (BinaryField, 2 MB gacha) — Render'da o'chib ketmaydi.
+- Admin'da har olimpiada uchun 📊 Statistika sahifasi (`view_attempt` huquqi kerak).
+
 ## Keyinroq qilinadi
-- Qatnashish uchun to'lov: Click, Payme, elektron chek (hozir "Tez orada" sahifasi)
+- Qatnashish uchun to'lov: Click, Payme, elektron chek (hozir "Tez orada" sahifasi) — olimpiadada qatnashish pullik bo'ladi
 
 ## Kod tuzilishi
 - `config/` — sozlamalar, URL'lar; `core/` — modellar (User, Olympiad, Question, Attempt, Answer), views, admin, shablonlar
