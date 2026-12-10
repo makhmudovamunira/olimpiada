@@ -44,6 +44,8 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
   Admin action'lari: "hozir OCHISH" / "hozir YOPISH".
 - Olimpiada rasmi admin'da yuklanadi va bazada saqlanadi (BinaryField, 2 MB gacha) — Render'da o'chib ketmaydi.
 - Admin'da har olimpiada uchun 📊 Statistika sahifasi (`view_attempt` huquqi kerak).
+- (2026-12-10) Savolga ham rasm yuklanadi (bazada, `/savol/<pk>/rasm/`); olimpiada ochilmaguncha faqat adminlar ko'radi.
+  "Matematika olimpiadasi (2-sinf)" migratsiya 0007/0009 orqali yaratilgan (javoblar Claude tomonidan yechilgan).
 
 ## Keyinroq qilinadi
 - Qatnashish uchun to'lov: Click, Payme, elektron chek (hozir "Tez orada" sahifasi) — olimpiadada qatnashish pullik bo'ladi

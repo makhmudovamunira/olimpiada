@@ -20,6 +20,7 @@ urlpatterns = [
     path("demo/", views.demo, name="demo"),
     path("olimpiada/<int:pk>/", views.olimpiada, name="olimpiada"),
     path("olimpiada/<int:pk>/rasm/", views.olimpiada_rasm, name="olimpiada_rasm"),
+    path("savol/<int:pk>/rasm/", views.savol_rasm, name="savol_rasm"),
     path("olimpiada/<int:pk>/holat/", views.holat, name="holat"),
     path("olimpiada/<int:pk>/boshlash/", views.boshlash, name="boshlash"),
     path("olimpiada/<int:pk>/test/", views.test, name="test"),

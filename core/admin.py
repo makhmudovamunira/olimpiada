@@ -53,17 +53,6 @@ class UserAdmin(DjangoUserAdmin):
         return super().has_delete_permission(request, obj)
 
 
-class QuestionInline(admin.StackedInline):
-    model = Question
-    extra = 1
-    fields = ("tartib", "matn", ("variant_a", "variant_b"), ("variant_c", "variant_d"), "togri", "ball")
-
-    def get_readonly_fields(self, request, obj=None):
-        if not request.user.has_perm("core.ball_belgilash"):
-            return ("ball",)
-        return ()
-
-
 RASM_TURLARI = {b"\xff\xd8\xff": "image/jpeg", b"\x89PNG": "image/png", b"GIF8": "image/gif"}
 RASM_MAX = 2 * 1024 * 1024  # 2 MB
 
@@ -77,16 +66,13 @@ def _rasm_turi(bosh):
     return None
 
 
-class OlympiadForm(forms.ModelForm):
+class RasmFormMixin(forms.Form):
+    """Rasmni bazaga (BinaryField) yuklash: olimpiada va savol formalari uchun umumiy."""
     rasm_fayl = forms.FileField(
         label="Rasm yuklash", required=False,
         help_text="JPG, PNG, WEBP yoki GIF, 2 MB gacha. Rasm bazada saqlanadi, o'chib ketmaydi.",
     )
     rasmni_ochirish = forms.BooleanField(label="Rasmni o'chirish", required=False)
-
-    class Meta:
-        model = Olympiad
-        fields = "__all__"
 
     def clean_rasm_fayl(self):
         f = self.cleaned_data.get("rasm_fayl")
@@ -102,6 +88,10 @@ class OlympiadForm(forms.ModelForm):
         f.rasm_turi = tur
         return f
 
+    def has_changed(self):
+        # Faqat rasm tanlangan bo'lsa ham forma o'zgargan hisoblanadi
+        return super().has_changed() or bool(self.files)
+
     def save(self, commit=True):
         o = super().save(commit=False)
         f = self.cleaned_data.get("rasm_fayl")
@@ -115,6 +105,42 @@ class OlympiadForm(forms.ModelForm):
             o.save()
             self.save_m2m()
         return o
+
+
+class OlympiadForm(RasmFormMixin, forms.ModelForm):
+    class Meta:
+        model = Olympiad
+        fields = "__all__"
+
+
+class QuestionForm(RasmFormMixin, forms.ModelForm):
+    class Meta:
+        model = Question
+        fields = "__all__"
+
+
+class QuestionInline(admin.StackedInline):
+    model = Question
+    form = QuestionForm
+    extra = 1
+    fields = ("tartib", "matn", ("rasm_korinishi", "rasm_fayl", "rasmni_ochirish"),
+              ("variant_a", "variant_b"), ("variant_c", "variant_d"), "togri", "ball")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).defer("rasm")
+
+    def get_readonly_fields(self, request, obj=None):
+        ro = ("rasm_korinishi",)
+        if not request.user.has_perm("core.ball_belgilash"):
+            ro += ("ball",)
+        return ro
+
+    @admin.display(description="Rasm")
+    def rasm_korinishi(self, obj):
+        if obj and obj.pk and obj.rasm_turi:
+            return format_html('<img src="{}" style="max-width:240px;max-height:160px;border-radius:6px">',
+                               reverse("savol_rasm", args=[obj.pk]) + f"?v={obj.rasm_versiya}")
+        return "Rasm yo'q"
 
 
 @admin.register(Olympiad)
@@ -214,7 +240,7 @@ class OlympiadAdmin(admin.ModelAdmin):
 def statistika(o):
     """Admin uchun olimpiada statistikasi."""
     urinishlar = o.urinishlar.select_related("user")
-    savollar = list(o.savollar.all())
+    savollar = list(o.savollar.defer("rasm"))
     jami_ball = sum(s.ball for s in savollar) or 1
     yakunlangan = [u for u in urinishlar if u.yakunlangan]
     ballar = [u.ball for u in yakunlangan]

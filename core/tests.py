@@ -228,6 +228,34 @@ class OlimpiadaTest(TestCase):
         self.client.force_login(tuz)
         self.assertEqual(self.client.get(reverse("admin:core_olympiad_statistika", args=[self.o.pk])).status_code, 403)
 
+    def test_savol_rasmi(self):
+        boss = User.objects.create_superuser("boss", "b@x.uz", "parol12345")
+        self.client.force_login(boss)
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        png = b"\x89PNG\r\n\x1a\n" + b"1" * 50
+        forma = {
+            "nomi": "Matematika", "davomiyligi": 30, "elon_qilingan": "on", "natijani_korsatish": "on",
+            "savollar-TOTAL_FORMS": 2, "savollar-INITIAL_FORMS": 2,
+            "savollar-0-rasm_fayl": SimpleUploadedFile("s.png", png, "image/png"),
+        }
+        for i, s in enumerate([self.s1, self.s2]):
+            for f in ("id", "tartib", "matn", "variant_a", "variant_b", "variant_c", "variant_d", "togri", "ball"):
+                forma[f"savollar-{i}-{f}"] = getattr(s, f)
+            forma[f"savollar-{i}-olympiad"] = self.o.pk
+        r = self.client.post(reverse("admin:core_olympiad_change", args=[self.o.pk]), forma)
+        self.assertEqual(r.status_code, 302)
+        self.s1.refresh_from_db()
+        self.assertEqual((bytes(self.s1.rasm), self.s1.rasm_turi), (png, "image/png"))
+        # Olimpiada ochilmaguncha o'quvchi rasmni ko'ra olmaydi
+        url = reverse("savol_rasm", args=[self.s1.pk])
+        self.assertEqual(self.client.get(url).status_code, 200)
+        self.client.force_login(self.user)
+        self.assertEqual(self.client.get(url).status_code, 404)
+        och(self.o)
+        self.assertEqual(self.client.get(url).content, png)
+        self.client.post(reverse("boshlash", args=[self.o.pk]))
+        self.assertContains(self.client.get(reverse("test", args=[self.o.pk])), url)
+
     def test_video_fanlar(self):
         Video.objects.create(yonalish="fan", fan="informatika", nomi="Skretch", youtube="https://youtu.be/dQw4w9WgXcQ")
         Video.objects.create(yonalish="fan", fan="ona_tili", nomi="Unlilar", youtube="https://youtu.be/dQw4w9WgXcQ")

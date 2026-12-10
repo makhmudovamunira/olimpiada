@@ -113,6 +113,7 @@ main { padding-top: 24px; padding-bottom: 40px; min-height: 70vh; }
 @keyframes miltilla { 50% { opacity: .5; } }
 .savol { background: var(--oq); border: 1px solid var(--chegara); border-radius: var(--radius); padding: 18px; margin: 0 0 16px; position: relative; }
 .savol legend { float: left; width: 100%; font-weight: 600; font-size: 1.1rem; margin-bottom: 12px; padding: 0; }
+.savol-rasm { display: block; clear: both; max-width: 100%; max-height: 360px; margin: 0 0 14px; border-radius: 8px; border: 1px solid var(--chegara); background: #fff; }
 .variantlar { clear: both; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 @media (max-width: 600px) { .variantlar { grid-template-columns: 1fr; } }
 .variant {

@@ -14,6 +14,7 @@
     <fieldset class="savol" data-savol="{{ s.id }}">
       <legend><span class="raqam">{{ forloop.counter }}</span> {{ s.matn|linebreaksbr }}
         <span class="ball">{{ s.ball }} ball</span></legend>
+      {% if s.rasm_turi %}<img class="savol-rasm" src="{% url 'savol_rasm' s.pk %}?v={{ s.rasm_versiya }}" alt="{{ forloop.counter }}-savol rasmi">{% endif %}
       <div class="variantlar">
         {% for harf, matn in s.variantlar %}
           <label class="variant">

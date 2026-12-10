@@ -29,6 +29,7 @@
   {% for q in qatorlar %}
     <div class="savol {% if q.togrimi %}togri{% else %}notogri{% endif %}">
       <p><span class="raqam">{{ forloop.counter }}</span> {{ q.savol.matn|linebreaksbr }} <span class="ball">{{ q.savol.ball }} ball</span></p>
+      {% if q.savol.rasm_turi %}<img class="savol-rasm" src="{% url 'savol_rasm' q.savol.pk %}?v={{ q.savol.rasm_versiya }}" alt="{{ forloop.counter }}-savol rasmi">{% endif %}
       <p>Sizning javobingiz:
         {% if q.tanlangan %}<b>{{ q.tanlangan }}) {{ q.tanlangan_matn }}</b>{% else %}<i>javob berilmagan</i>{% endif %}
         {% if q.togrimi %} ✅{% else %} ❌{% endif %}</p>

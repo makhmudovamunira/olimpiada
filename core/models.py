@@ -271,7 +271,7 @@ class Olympiad(models.Model):
                 u.yakunlash()
 
     def jami_ball(self):
-        return sum(s.ball for s in self.savollar.all())
+        return self.savollar.aggregate(j=models.Sum("ball"))["j"] or 0
 
 
 class Question(models.Model):
@@ -284,6 +284,9 @@ class Question(models.Model):
     variant_d = models.CharField("D variant", max_length=300)
     togri = models.CharField("To'g'ri javob", max_length=1, choices=VARIANTLAR)
     ball = models.PositiveIntegerField("Ball", default=1)
+    rasm = models.BinaryField("Rasm", null=True, blank=True, editable=False)
+    rasm_turi = models.CharField(max_length=30, blank=True, editable=False)
+    rasm_versiya = models.PositiveIntegerField(default=0, editable=False)
 
     class Meta:
         verbose_name = "Savol"

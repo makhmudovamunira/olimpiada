@@ -130,6 +130,18 @@ def olimpiada_rasm(request, pk):
     return r
 
 
+def savol_rasm(request, pk):
+    s = get_object_or_404(Question.objects.select_related("olympiad"), pk=pk)
+    o = s.olympiad
+    # Olimpiada ochilmaguncha savol rasmini faqat adminlar ko'radi
+    ruxsat = request.user.is_staff or o.is_demo or o.joriy_holat != Olympiad.Holat.TAYYORLANMOQDA
+    if not s.rasm or not ruxsat:
+        raise Http404
+    r = HttpResponse(bytes(s.rasm), content_type=s.rasm_turi or "image/png")
+    r["Cache-Control"] = "public, max-age=86400"
+    return r
+
+
 @login_required
 def holat(request, pk):
     o = _olimpiada(pk)
@@ -176,7 +188,7 @@ def test(request, pk):
 
     o = urinish.olympiad
     javoblar = dict(urinish.javoblar.values_list("question_id", "tanlangan"))
-    savollar = list(o.savollar.all())
+    savollar = list(o.savollar.defer("rasm"))
     for s in savollar:
         s.tanlangan = javoblar.get(s.id)
     qolgan = max(0, int((urinish.tugash_vaqti - timezone.now()).total_seconds()))
@@ -217,7 +229,7 @@ def yakunlash(request, pk):
         # Formadagi javoblarni ham saqlaymiz (agar biror javob internet sababli saqlanmay qolgan bo'lsa).
         tugash = urinish.tugash_vaqti
         if tugash and timezone.now() <= tugash + MUHLAT:
-            for savol in urinish.olympiad.savollar.all():
+            for savol in urinish.olympiad.savollar.defer("rasm"):
                 v = request.POST.get(f"s{savol.id}")
                 if v in ("A", "B", "C", "D"):
                     Answer.objects.update_or_create(attempt=urinish, question=savol, defaults={"tanlangan": v})
@@ -242,7 +254,7 @@ def natija(request, pk):
     qatorlar = []
     if batafsil:
         javoblar = dict(urinish.javoblar.values_list("question_id", "tanlangan"))
-        for s in o.savollar.all():
+        for s in o.savollar.defer("rasm"):
             t = javoblar.get(s.id)
             qatorlar.append({
                 "savol": s,
