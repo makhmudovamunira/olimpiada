@@ -76,21 +76,22 @@ def _tugmalar(t):
 
 
 def chek_yuborish(t):
-    """Chekni admin chatiga yuboradi. Xato bo'lsa False qaytaradi (to'lov baribir saqlangan)."""
+    """Chekni admin chatiga yuboradi. Muvaffaqiyatli bo'lsa None, aks holda xato matnini qaytaradi
+    (to'lov baribir saqlangan)."""
     if not sozlanganmi():
-        return False
+        return "Bot sozlanmagan: TELEGRAM_BOT_TOKEN yoki TELEGRAM_ADMIN_CHAT_ID yo'q."
     data = {"chat_id": settings.TELEGRAM_ADMIN_CHAT_ID, "caption": _matn(t), "reply_markup": _tugmalar(t)}
     rasmmi = t.chek_turi in ("image/jpeg", "image/png")
     kengaytma = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp", "application/pdf": "pdf"}.get(t.chek_turi, "bin")
     try:
         xabar = api("sendPhoto" if rasmmi else "sendDocument", data,
                     ("photo" if rasmmi else "document", f"chek_{t.pk}.{kengaytma}", bytes(t.chek), t.chek_turi))
-    except Exception:
+    except Exception as e:
         log.exception("Chekni Telegram'ga yuborib bo'lmadi (to'lov #%s)", t.pk)
-        return False
+        return str(e) or e.__class__.__name__
     t.telegram_xabar = f"{xabar['chat']['id']}:{xabar['message_id']}"
     t.save(update_fields=["telegram_xabar"])
-    return True
+    return None
 
 
 def xabarni_yangilash(t):

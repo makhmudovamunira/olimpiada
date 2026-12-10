@@ -364,7 +364,7 @@ class TolovAdmin(admin.ModelAdmin):
     search_fields = ("user__first_name", "user__last_name", "user__username", "user__telefon")
     readonly_fields = ("user", "olympiad", "summa", "yuborilgan", "tekshirilgan", "tekshirgan", "chek_korinishi")
     fields = ("user", "olympiad", "summa", "holat", "yuborilgan", "tekshirilgan", "tekshirgan", "chek_korinishi")
-    actions = ["tasdiqlash", "rad_etish"]
+    actions = ["tasdiqlash", "rad_etish", "telegramga_yuborish"]
 
     def get_queryset(self, request):
         return super().get_queryset(request).defer("chek").select_related("user", "olympiad")
@@ -407,3 +407,16 @@ class TolovAdmin(admin.ModelAdmin):
     @admin.action(description="❌ Rad etish", permissions=["change"])
     def rad_etish(self, request, queryset):
         self._belgilash(request, queryset, Tolov.Holat.RAD)
+
+    @admin.action(description="📨 Telegram'ga qayta yuborish", permissions=["change"])
+    def telegramga_yuborish(self, request, queryset):
+        """Masalan, chat ID o'zgartirilgandan keyin cheklarni yangi chatga (guruhga) yuborish."""
+        yuborildi = 0
+        for t in Tolov.objects.filter(pk__in=queryset.values("pk")).select_related("user", "olympiad"):
+            xato = telegram.chek_yuborish(t)
+            if xato:
+                self.message_user(request, f"To'lov #{t.pk} yuborilmadi: {xato}", messages.ERROR)
+            else:
+                yuborildi += 1
+        if yuborildi:
+            self.message_user(request, f"{yuborildi} ta chek Telegram'ga yuborildi.", messages.SUCCESS)

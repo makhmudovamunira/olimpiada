@@ -366,3 +366,23 @@ class TolovTest(TestCase):
         self.o.save()
         self.client.post(reverse("boshlash", args=[self.o.pk]))
         self.assertEqual(Attempt.objects.count(), 1)
+
+    def test_telegramga_qayta_yuborish(self):
+        from unittest import mock
+        from . import telegram
+        from .models import Tolov
+        with self.settings(TELEGRAM_BOT_TOKEN=""):
+            self._chek_yubor()
+        t = Tolov.objects.get()
+        boss = User.objects.create_superuser("boss", "b@x.uz", "parol12345")
+        self.client.force_login(boss)
+        url = reverse("admin:core_tolov_changelist")
+        with self.settings(TELEGRAM_BOT_TOKEN="123:abc", TELEGRAM_ADMIN_CHAT_ID="-200"):
+            with mock.patch.object(telegram, "api", side_effect=RuntimeError("Bad Request: chat not found")):
+                r = self.client.post(url, {"action": "telegramga_yuborish", "_selected_action": [t.pk]}, follow=True)
+            self.assertContains(r, "chat not found")
+            with mock.patch.object(telegram, "api", return_value={"chat": {"id": -200}, "message_id": 9}):
+                r = self.client.post(url, {"action": "telegramga_yuborish", "_selected_action": [t.pk]}, follow=True)
+            self.assertContains(r, "1 ta chek")
+        t.refresh_from_db()
+        self.assertEqual(t.telegram_xabar, "-200:9")
