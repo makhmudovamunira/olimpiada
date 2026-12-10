@@ -103,3 +103,11 @@ if not DEBUG:
     SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
     SESSION_COOKIE_SECURE = True
     CSRF_COOKIE_SECURE = True
+
+# --- Qo'lda to'lov va Telegram bot ---
+# O'quvchi pulni shu kartaga o'tkazadi (to'lov sahifasida ko'rsatiladi).
+TOLOV_KARTA = os.environ.get("TOLOV_KARTA", "5614 6889 0618 4139")
+TOLOV_KARTA_EGASI = os.environ.get("TOLOV_KARTA_EGASI", "")
+# @BotFather bergan token va cheklar keladigan chat ID (Render → Environment'da kiritiladi).
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "")
+TELEGRAM_ADMIN_CHAT_ID = os.environ.get("TELEGRAM_ADMIN_CHAT_ID", "")

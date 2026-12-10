@@ -47,8 +47,17 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
 - (2026-12-10) Savolga ham rasm yuklanadi (bazada, `/savol/<pk>/rasm/`); olimpiada ochilmaguncha faqat adminlar ko'radi.
   "Matematika olimpiadasi (2-sinf)" migratsiya 0007/0009 orqali yaratilgan (javoblar Claude tomonidan yechilgan).
 
+## 4-bosqich (2026-12-10) — qo'lda to'lov + Telegram bot
+- `Olympiad.narx` (0 = bepul). Pullik olimpiadada o'quvchi kartaga o'tkazib chek yuklaydi (`Tolov` modeli,
+  `/olimpiada/<pk>/tolov/`); tasdiqlanmaguncha test boshlanmaydi. Karta: `TOLOV_KARTA` (settings, env bilan o'zgaradi).
+- Chek Telegram botga keladi (✅ Tasdiqlash / ❌ Rad etish tugmalari) — `core/telegram.py`, webhook `/telegram/webhook/`
+  (maxfiy kalit SECRET_KEY+tokendan). Render env: `TELEGRAM_BOT_TOKEN`, `TELEGRAM_ADMIN_CHAT_ID`.
+  `build.sh` har deployda `manage.py telegram_ulash` bilan webhook'ni o'rnatadi. Botga /start → chat ID'ni aytadi.
+- Admin'da "To'lovlar" bo'limi: chekni ko'rish, tasdiqlash/rad etish action'lari (bot ishlamasa ham shu yerdan).
+- Lokal sinov o'quvchisi login/paroli ham `lokal_admin.txt` da.
+
 ## Keyinroq qilinadi
-- Qatnashish uchun to'lov: Click, Payme, elektron chek (hozir "Tez orada" sahifasi) — olimpiadada qatnashish pullik bo'ladi
+- Click, Payme orqali avtomatik to'lov va elektron chek (YaTT/MChJ shartnomasi kerak)
 
 ## Kod tuzilishi
 - `config/` — sozlamalar, URL'lar; `core/` — modellar (User, Olympiad, Question, Attempt, Answer), views, admin, shablonlar

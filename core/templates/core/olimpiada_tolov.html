@@ -1,0 +1,57 @@
+{% extends "core/base.html" %}
+{% block title %}To'lov — {{ o.nomi }}{% endblock %}
+{% block content %}
+<div class="forma-quti keng">
+  <p><a href="{% url 'olimpiada' o.pk %}">← {{ o.nomi }}</a></p>
+  <h1>💳 Olimpiada uchun to'lov</h1>
+
+  {% if tolov and tolov.holat == 'kutilmoqda' %}
+    <div class="xabar">⏳ Siz chek yuborgansiz, u tekshirilmoqda. Xato chek yuborgan bo'lsangiz, pastdan yangisini yuklang.</div>
+  {% elif tolov and tolov.holat == 'rad' %}
+    <div class="xabar error">❌ Oldingi chekingiz rad etildi. To'lovni tekshirib, to'g'ri chekni yuboring.</div>
+  {% endif %}
+
+  <div class="tolov-qadamlar">
+    <div class="tolov-qadam">
+      <span class="raqam">1</span>
+      <div>
+        <b>Quyidagi kartaga {{ o.narx_matn }} so'm o'tkazing</b>
+        <div class="karta-raqam">
+          <code id="karta">{{ karta }}</code>
+          <button type="button" class="tugma kichik" id="nusxa">📋 Nusxa olish</button>
+        </div>
+        {% if karta_egasi %}<div class="izoh">Karta egasi: {{ karta_egasi }}</div>{% endif %}
+        <div class="izoh">Click, Payme, Uzum yoki bank ilovasi orqali o'tkazishingiz mumkin.</div>
+      </div>
+    </div>
+    <div class="tolov-qadam">
+      <span class="raqam">2</span>
+      <div><b>To'lov chekini saqlang</b>
+        <div class="izoh">Ilovadagi chekni skrinshot qiling yoki PDF qilib saqlang.</div></div>
+    </div>
+    <div class="tolov-qadam">
+      <span class="raqam">3</span>
+      <div style="flex:1">
+        <b>Chekni shu yerga yuklang</b>
+        <form method="post" enctype="multipart/form-data" class="chek-forma">{% csrf_token %}
+          {% if xato %}<div class="xabar error">{{ xato }}</div>{% endif %}
+          <input type="file" name="chek" accept="image/*,application/pdf" required>
+          <div class="izoh">Rasm (JPG, PNG) yoki PDF, 5 MB gacha.</div>
+          <button class="tugma katta" type="submit">📤 Chekni yuborish</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <p class="izoh">Admin chekni tekshirib tasdiqlagach, olimpiada sahifasida «Testni boshlash» tugmasi paydo bo'ladi.</p>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  document.getElementById("nusxa").addEventListener("click", async (e) => {
+    const raqam = document.getElementById("karta").textContent.replace(/\s/g, "");
+    try { await navigator.clipboard.writeText(raqam); e.target.textContent = "✓ Nusxa olindi"; }
+    catch (err) { e.target.textContent = raqam; }
+  });
+</script>
+{% endblock %}

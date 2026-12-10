@@ -17,7 +17,25 @@
     {% if not o.is_demo and o.deadline %}
       <div><span>📅</span><b>{{ o.deadline|date:"d.m.Y H:i" }}</b><small>Deadline</small></div>
     {% endif %}
+    {% if o.pullikmi %}
+      <div><span>💰</span><b>{{ o.narx_matn }} so'm</b><small>Qatnashish narxi</small></div>
+    {% endif %}
   </div>
+
+  {% if o.pullikmi and holat != 'finished' and not urinish %}
+    {% if tolandi %}
+      <div class="xabar success">✅ To'lovingiz tasdiqlangan.</div>
+    {% elif tolov and tolov.holat == 'kutilmoqda' %}
+      <div class="xabar info">⏳ <b>Chekingiz tekshirilmoqda.</b> Admin tasdiqlashi bilan bu sahifa o'zi yangilanadi.
+        <br><a href="{% url 'olimpiada_tolov' o.pk %}">Chekni qaytadan yuborish</a></div>
+    {% else %}
+      {% if tolov and tolov.holat == 'rad' %}
+        <div class="xabar error">❌ Chekingiz rad etildi. To'lovni tekshirib, chekni qaytadan yuboring.</div>
+      {% endif %}
+      <p>Olimpiadada qatnashish uchun <b>{{ o.narx_matn }} so'm</b> to'lov qiling.</p>
+      <a class="tugma katta" href="{% url 'olimpiada_tolov' o.pk %}">💳 To'lov qilish</a>
+    {% endif %}
+  {% endif %}
 
   {% if urinish and urinish.yakunlanganmi and not o.is_demo %}
     <p class="katta-matn">✅ Siz bu olimpiadani yakunlagansiz.</p>
@@ -32,17 +50,19 @@
     </div>
 
   {% elif holat == 'started' %}
-    {% if not o.is_demo and not urinish %}
+    {% if not o.is_demo and not urinish and tolandi %}
       <p>Testni <b>o'zingizga qulay vaqtda</b> boshlang. Boshlaganingizdan keyin <b>{{ o.davomiyligi }} daqiqa</b> vaqtingiz bo'ladi.</p>
       {% if vaqt_kam %}
         <div class="xabar warning">⚠ Deadline'gacha <b>{{ deadlinegacha }} daqiqa</b> qoldi — vaqtingiz shu bilan cheklanadi.</div>
       {% endif %}
     {% endif %}
+    {% if tolandi or urinish %}
     <form method="post" action="{% url 'boshlash' o.pk %}">{% csrf_token %}
       <button class="tugma katta" type="submit">
         {% if urinish and not urinish.yakunlanganmi %}▶ Davom ettirish{% elif urinish and o.is_demo %}🔁 Qaytadan ishlash{% else %}▶ Testni boshlash{% endif %}
       </button>
     </form>
+    {% endif %}
     {% if urinish and urinish.yakunlanganmi and o.is_demo %}
       <p><a href="{% url 'natija' o.pk %}">Oldingi natijani ko'rish</a></p>
     {% endif %}
@@ -56,14 +76,14 @@
 {% endblock %}
 
 {% block scripts %}
-{% if holat == 'draft' %}
+{% if holat == 'draft' or tolov.holat == 'kutilmoqda' %}
 <script>
-  // Har 5 soniyada olimpiada ochildimi — tekshiramiz.
+  // Har 5 soniyada olimpiada ochildimi yoki to'lov tasdiqlandimi — tekshiramiz.
   setInterval(async () => {
     try {
       const r = await fetch("{% url 'holat' o.pk %}");
       const d = await r.json();
-      if (d.holat !== "draft") location.reload();
+      if (d.holat !== "{{ holat }}" || (d.tolov || "") !== "{{ tolov.holat|default:'' }}") location.reload();
     } catch (e) {}
   }, 5000);
 </script>

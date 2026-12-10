@@ -167,3 +167,11 @@
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
 }
+
+/* To'lov sahifasi */
+.tolov-qadamlar { display: grid; gap: 14px; margin: 18px 0; }
+.tolov-qadam { display: flex; gap: 14px; align-items: flex-start; background: var(--oq); border: 1px solid var(--chegara); border-radius: 12px; padding: 16px; }
+.tolov-qadam > .raqam { flex: 0 0 auto; }
+.karta-raqam { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0 6px; }
+.karta-raqam code { font-size: 1.5rem; font-weight: 700; letter-spacing: 2px; background: var(--asosiy-och); padding: 8px 14px; border-radius: 10px; }
+.chek-forma { display: grid; gap: 10px; margin-top: 10px; }

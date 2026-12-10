@@ -209,7 +209,7 @@ class OlimpiadaTest(TestCase):
         from django.core.files.uploadedfile import SimpleUploadedFile
         png = b"\x89PNG\r\n\x1a\n" + b"0" * 50
         r = self.client.post(reverse("admin:core_olympiad_change", args=[self.o.pk]), {
-            "nomi": "Matematika", "davomiyligi": 30, "elon_qilingan": "on", "natijani_korsatish": "on",
+            "nomi": "Matematika", "davomiyligi": 30, "narx": 0, "elon_qilingan": "on", "natijani_korsatish": "on",
             "rasm_fayl": SimpleUploadedFile("r.png", png, "image/png"),
             "savollar-TOTAL_FORMS": 0, "savollar-INITIAL_FORMS": 0,
         })
@@ -234,7 +234,7 @@ class OlimpiadaTest(TestCase):
         from django.core.files.uploadedfile import SimpleUploadedFile
         png = b"\x89PNG\r\n\x1a\n" + b"1" * 50
         forma = {
-            "nomi": "Matematika", "davomiyligi": 30, "elon_qilingan": "on", "natijani_korsatish": "on",
+            "nomi": "Matematika", "davomiyligi": 30, "narx": 0, "elon_qilingan": "on", "natijani_korsatish": "on",
             "savollar-TOTAL_FORMS": 2, "savollar-INITIAL_FORMS": 2,
             "savollar-0-rasm_fayl": SimpleUploadedFile("s.png", png, "image/png"),
         }
@@ -264,3 +264,105 @@ class OlimpiadaTest(TestCase):
         self.assertNotContains(r, "Unlilar")
         self.assertContains(r, "Sun&#x27;iy intellekt")
         self.assertNotContains(self.client.get(reverse("videodarslar")), "tayyorgarlik")
+
+
+class TolovTest(TestCase):
+    def setUp(self):
+        from .models import Tolov  # noqa: F401
+        self.user = User.objects.create_user("ali", password="parol12345", first_name="Ali", sinf=2)
+        self.o = Olympiad.objects.create(nomi="Pullik", davomiyligi=30, elon_qilingan=True, narx=10000)
+        Question.objects.create(olympiad=self.o, matn="2+2", variant_a="3", variant_b="4",
+                                variant_c="5", variant_d="6", togri="B", ball=2)
+        och(self.o)
+        self.client.force_login(self.user)
+
+    def _chek_yubor(self):
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        png = b"\x89PNG\r\n\x1a\n" + b"0" * 50
+        return self.client.post(reverse("olimpiada_tolov", args=[self.o.pk]),
+                                {"chek": SimpleUploadedFile("chek.png", png, "image/png")})
+
+    def test_tolovsiz_boshlab_bolmaydi(self):
+        r = self.client.get(reverse("olimpiada", args=[self.o.pk]))
+        self.assertContains(r, "10 000 so'm")
+        self.assertNotContains(r, "Testni boshlash")
+        r = self.client.post(reverse("boshlash", args=[self.o.pk]))
+        self.assertRedirects(r, reverse("olimpiada_tolov", args=[self.o.pk]))
+        self.assertContains(self.client.get(r.url), "5614 6889 0618 4139")
+        self.assertEqual(Attempt.objects.count(), 0)
+
+    def test_chek_va_admin_tasdiqlashi(self):
+        from .models import Tolov
+        with self.settings(TELEGRAM_BOT_TOKEN=""):
+            self.assertEqual(self._chek_yubor().status_code, 302)
+        t = Tolov.objects.get()
+        self.assertEqual((t.holat, t.summa), ("kutilmoqda", 10000))
+        self.assertContains(self.client.get(reverse("olimpiada", args=[self.o.pk])), "tekshirilmoqda")
+        # Noto'g'ri fayl
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        r = self.client.post(reverse("olimpiada_tolov", args=[self.o.pk]),
+                             {"chek": SimpleUploadedFile("x.txt", b"salom", "text/plain")})
+        self.assertContains(r, "Faqat rasm")
+        # O'quvchi chekni ko'ra olmaydi, admin ko'radi
+        self.assertEqual(self.client.get(reverse("tolov_chek", args=[t.pk])).status_code, 404)
+        boss = User.objects.create_superuser("boss", "b@x.uz", "parol12345")
+        self.client.force_login(boss)
+        self.assertEqual(self.client.get(reverse("tolov_chek", args=[t.pk])).status_code, 200)
+        self.client.post(reverse("admin:core_tolov_changelist"),
+                         {"action": "tasdiqlash", "_selected_action": [t.pk]})
+        t.refresh_from_db()
+        self.assertEqual((t.holat, t.tekshirgan), ("tasdiqlangan", "boss"))
+        self.client.force_login(self.user)
+        self.client.post(reverse("boshlash", args=[self.o.pk]))
+        self.assertEqual(Attempt.objects.count(), 1)
+
+    def test_telegram(self):
+        from unittest import mock
+        from . import telegram
+        from .models import Tolov
+        chaqiruvlar = []
+
+        def soxta_api(metod, data=None, fayl=None):
+            chaqiruvlar.append((metod, data, fayl))
+            return {"chat": {"id": -100}, "message_id": 7} if metod in ("sendPhoto", "sendDocument") else True
+
+        with self.settings(TELEGRAM_BOT_TOKEN="123:abc", TELEGRAM_ADMIN_CHAT_ID="-100"), \
+                mock.patch.object(telegram, "api", soxta_api):
+            self._chek_yubor()
+            t = Tolov.objects.get()
+            self.assertEqual(t.telegram_xabar, "-100:7")
+            metod, data, fayl = chaqiruvlar[0]
+            self.assertEqual((metod, data["chat_id"], fayl[0]), ("sendPhoto", "-100", "photo"))
+            self.assertIn("Ali", data["caption"])
+            self.assertEqual(data["reply_markup"]["inline_keyboard"][0][0]["callback_data"], f"tolov:{t.pk}:ok")
+
+            url = reverse("telegram_webhook")
+            update = {"callback_query": {"id": "q1", "data": f"tolov:{t.pk}:ok", "from": {"username": "munira"},
+                                         "message": {"chat": {"id": -100}, "message_id": 7}}}
+            # Maxfiy kalitsiz — rad etiladi
+            r = self.client.post(url, json.dumps(update), content_type="application/json")
+            self.assertEqual(r.status_code, 403)
+            sarlavha = {"HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN": telegram.webhook_siri()}
+            # Boshqa chatdan bosilsa — o'zgarmaydi
+            begona = json.loads(json.dumps(update))
+            begona["callback_query"]["message"]["chat"]["id"] = 555
+            self.client.post(url, json.dumps(begona), content_type="application/json", **sarlavha)
+            t.refresh_from_db()
+            self.assertEqual(t.holat, "kutilmoqda")
+            # Admin chatidan — tasdiqlanadi va xabar yangilanadi
+            r = self.client.post(url, json.dumps(update), content_type="application/json", **sarlavha)
+            self.assertEqual(r.status_code, 200)
+            t.refresh_from_db()
+            self.assertEqual((t.holat, t.tekshirgan), ("tasdiqlangan", "@munira"))
+            self.assertEqual(chaqiruvlar[-1][0], "editMessageCaption")
+            self.assertIn("TASDIQLANDI", chaqiruvlar[-1][1]["caption"])
+            # /start chat ID'ni aytadi
+            self.client.post(url, json.dumps({"message": {"text": "/start", "chat": {"id": 42}}}),
+                             content_type="application/json", **sarlavha)
+            self.assertIn("42", chaqiruvlar[-1][1]["text"])
+
+    def test_bepul_va_demo_tolovsiz(self):
+        self.o.narx = 0
+        self.o.save()
+        self.client.post(reverse("boshlash", args=[self.o.pk]))
+        self.assertEqual(Attempt.objects.count(), 1)

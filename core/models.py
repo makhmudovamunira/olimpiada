@@ -205,6 +205,10 @@ class Olympiad(models.Model):
         help_text="Belgilansa, o'quvchilar olimpiadani bosh sahifada ko'radi.",
     )
     natijani_korsatish = models.BooleanField("Natijani o'quvchiga darhol ko'rsatish", default=True)
+    narx = models.PositiveIntegerField(
+        "Qatnashish narxi (so'm)", default=0,
+        help_text="0 bo'lsa — bepul. Narx bo'lsa, o'quvchi chek yuboradi va admin tasdiqlagach test ochiladi.",
+    )
     yaratilgan = models.DateTimeField("Yaratilgan", auto_now_add=True)
 
     class Meta:
@@ -269,6 +273,19 @@ class Olympiad(models.Model):
         for u in self.urinishlar.filter(yakunlangan__isnull=True).select_related("olympiad"):
             if u.vaqt_tugadimi:
                 u.yakunlash()
+
+    @property
+    def pullikmi(self):
+        return self.narx > 0 and not self.is_demo
+
+    @property
+    def narx_matn(self):
+        return f"{self.narx:,}".replace(",", " ")
+
+    def tolov_qilganmi(self, user):
+        if not self.pullikmi or user.is_staff:
+            return True
+        return self.tolovlar.filter(user=user, holat=Tolov.Holat.TASDIQLANGAN).exists()
 
     def jami_ball(self):
         return self.savollar.aggregate(j=models.Sum("ball"))["j"] or 0
@@ -381,3 +398,38 @@ class Answer(models.Model):
         verbose_name = "Javob"
         verbose_name_plural = "Javoblar"
         constraints = [models.UniqueConstraint(fields=["attempt", "question"], name="har_savolga_bir_javob")]
+
+
+class Tolov(models.Model):
+    """Qo'lda to'lov: o'quvchi kartaga pul o'tkazib, chek rasmini yuklaydi, admin tasdiqlaydi."""
+    class Holat(models.TextChoices):
+        KUTILMOQDA = "kutilmoqda", "Tekshirilmoqda"
+        TASDIQLANGAN = "tasdiqlangan", "Tasdiqlangan"
+        RAD = "rad", "Rad etilgan"
+
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tolovlar", verbose_name="O'quvchi")
+    olympiad = models.ForeignKey(Olympiad, on_delete=models.CASCADE, related_name="tolovlar", verbose_name="Olimpiada")
+    summa = models.PositiveIntegerField("Summa (so'm)")
+    chek = models.BinaryField("Chek", editable=False)
+    chek_turi = models.CharField(max_length=30, editable=False)
+    holat = models.CharField("Holat", max_length=12, choices=Holat.choices, default=Holat.KUTILMOQDA)
+    yuborilgan = models.DateTimeField("Yuborilgan", auto_now_add=True)
+    tekshirilgan = models.DateTimeField("Tekshirilgan", null=True, blank=True)
+    tekshirgan = models.CharField("Kim tekshirdi", max_length=150, blank=True)
+    telegram_xabar = models.CharField(max_length=60, blank=True, editable=False)
+
+    class Meta:
+        verbose_name = "To'lov"
+        verbose_name_plural = "To'lovlar"
+        ordering = ["-yuborilgan"]
+        constraints = [models.UniqueConstraint(fields=["user", "olympiad"], name="bir_olimpiadaga_bir_tolov")]
+
+    def __str__(self):
+        return f"{self.user} — {self.olympiad} ({self.get_holat_display()})"
+
+    def belgilash(self, holat, kim):
+        """Tasdiqlash yoki rad etish. Allaqachon tekshirilgan bo'lsa ham holatni almashtirish mumkin."""
+        self.holat = holat
+        self.tekshirilgan = timezone.now()
+        self.tekshirgan = kim[:150]
+        self.save(update_fields=["holat", "tekshirilgan", "tekshirgan"])

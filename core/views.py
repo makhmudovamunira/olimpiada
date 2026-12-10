@@ -13,7 +13,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .forms import OqituvchiRoyxatForm, OquvchiRoyxatForm
-from .models import Answer, Attempt, Olympiad, Question
+from .models import Answer, Attempt, Olympiad, Question, Tolov
 
 # Vaqt tugaganidan keyin ham oxirgi javoblarni qabul qilish uchun kichik muhlat (internet sekin bo'lsa).
 MUHLAT = timedelta(seconds=30)
@@ -110,9 +110,12 @@ def olimpiada(request, pk):
         urinish.yakunlash()
     holat_ = o.joriy_holat
     qolgan = o.deadlinegacha_daqiqa
+    tolov = Tolov.objects.filter(user=request.user, olympiad=o).defer("chek").first() if o.pullikmi else None
     return render(request, "core/olimpiada.html", {
         "o": o,
         "urinish": urinish,
+        "tolov": tolov,
+        "tolandi": o.tolov_qilganmi(request.user),
         "holat": holat_,
         "savollar_soni": o.savollar.count(),
         # Deadline yaqin bo'lsa ogohlantiramiz: vaqt to'liq berilmaydi
@@ -145,7 +148,8 @@ def savol_rasm(request, pk):
 @login_required
 def holat(request, pk):
     o = _olimpiada(pk)
-    return JsonResponse({"holat": o.joriy_holat})
+    tolov = Tolov.objects.filter(user=request.user, olympiad=o).values_list("holat", flat=True).first()
+    return JsonResponse({"holat": o.joriy_holat, "tolov": tolov})
 
 
 @login_required
@@ -165,6 +169,9 @@ def boshlash(request, pk):
     if o.sinf and request.user.sinf != o.sinf and not request.user.is_staff:
         messages.error(request, f"Bu olimpiada faqat {o.get_sinf_display()} o'quvchilari uchun.")
         return redirect("olimpiada", pk=pk)
+    if not urinish and not o.tolov_qilganmi(request.user):
+        messages.info(request, f"Olimpiadada qatnashish narxi {o.narx_matn} so'm. Avval to'lovni amalga oshiring.")
+        return redirect("olimpiada_tolov", pk=pk)
 
     if urinish and o.is_demo and (urinish.yakunlanganmi or urinish.vaqt_tugadimi):
         urinish.delete()  # Demo testni qaytadan ishlash mumkin

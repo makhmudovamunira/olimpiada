@@ -5,6 +5,7 @@ from django.views.generic import RedirectView
 
 from core import views
 from core import views_bolimlar as b
+from core import views_tolov as t
 
 urlpatterns = [
     path("", views.home, name="home"),
@@ -21,6 +22,9 @@ urlpatterns = [
     path("olimpiada/<int:pk>/", views.olimpiada, name="olimpiada"),
     path("olimpiada/<int:pk>/rasm/", views.olimpiada_rasm, name="olimpiada_rasm"),
     path("savol/<int:pk>/rasm/", views.savol_rasm, name="savol_rasm"),
+    path("olimpiada/<int:pk>/tolov/", t.tolov_sahifa, name="olimpiada_tolov"),
+    path("tolov/<int:pk>/chek/", t.chek, name="tolov_chek"),
+    path("telegram/webhook/", t.telegram_webhook, name="telegram_webhook"),
     path("olimpiada/<int:pk>/holat/", views.holat, name="holat"),
     path("olimpiada/<int:pk>/boshlash/", views.boshlash, name="boshlash"),
     path("olimpiada/<int:pk>/test/", views.test, name="test"),

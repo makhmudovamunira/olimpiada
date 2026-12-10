@@ -9,7 +9,8 @@ from django.urls import path, reverse
 from django.utils import timezone
 from django.utils.html import format_html
 
-from .models import Answer, Attempt, Material, Olympiad, Question, TeacherRequest, User, Video
+from . import telegram
+from .models import Answer, Attempt, Material, Olympiad, Question, TeacherRequest, Tolov, User, Video
 
 admin.site.site_header = "Olimpiada boshqaruvi"
 admin.site.site_title = "Olimpiada admin"
@@ -146,14 +147,14 @@ class QuestionInline(admin.StackedInline):
 @admin.register(Olympiad)
 class OlympiadAdmin(admin.ModelAdmin):
     form = OlympiadForm
-    list_display = ("nomi", "sinf", "holat_korinishi", "boshlanish", "deadline", "savollar_soni", "jami_ball",
+    list_display = ("nomi", "sinf", "narx", "holat_korinishi", "boshlanish", "deadline", "savollar_soni", "jami_ball",
                     "davomiyligi", "elon_qilingan", "is_demo")
     list_filter = ("sinf", "is_demo")
     search_fields = ("nomi",)
     inlines = [QuestionInline]
     actions = ["ochish", "yopish"]
     fieldsets = (
-        (None, {"fields": ("nomi", "tavsif", "sinf", "is_demo", "elon_qilingan", "natijani_korsatish")}),
+        (None, {"fields": ("nomi", "tavsif", "sinf", "narx", "is_demo", "elon_qilingan", "natijani_korsatish")}),
         ("Rasm", {"fields": ("rasm_korinishi", "rasm_fayl", "rasmni_ochirish")}),
         ("Vaqt", {
             "description": "O'quvchilar ochilish vaqti bilan deadline orasida, o'zlariga qulay paytda testni boshlaydi. "
@@ -354,3 +355,55 @@ class VideoAdmin(admin.ModelAdmin):
     fields = ("yonalish", "fan", "nomi", "youtube", "tavsif", "sinf", "faol")
     search_fields = ("nomi", "tavsif")
     list_editable = ("faol",)
+
+
+@admin.register(Tolov)
+class TolovAdmin(admin.ModelAdmin):
+    list_display = ("user", "telefon", "olympiad", "summa", "holat", "yuborilgan", "tekshirgan", "chek_havola")
+    list_filter = ("holat", "olympiad")
+    search_fields = ("user__first_name", "user__last_name", "user__username", "user__telefon")
+    readonly_fields = ("user", "olympiad", "summa", "yuborilgan", "tekshirilgan", "tekshirgan", "chek_korinishi")
+    fields = ("user", "olympiad", "summa", "holat", "yuborilgan", "tekshirilgan", "tekshirgan", "chek_korinishi")
+    actions = ["tasdiqlash", "rad_etish"]
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).defer("chek").select_related("user", "olympiad")
+
+    def has_add_permission(self, request):
+        return False
+
+    @admin.display(description="Telefon")
+    def telefon(self, obj):
+        return obj.user.telefon
+
+    @admin.display(description="Chek")
+    def chek_havola(self, obj):
+        return format_html('<a href="{}" target="_blank">🧾 Ochish</a>', reverse("tolov_chek", args=[obj.pk]))
+
+    @admin.display(description="Chek")
+    def chek_korinishi(self, obj):
+        url = reverse("tolov_chek", args=[obj.pk])
+        if obj.chek_turi.startswith("image/"):
+            return format_html('<a href="{0}" target="_blank"><img src="{0}" style="max-width:360px;max-height:480px;border-radius:8px"></a>', url)
+        return format_html('<a href="{}" target="_blank">🧾 Chekni ochish (PDF)</a>', url)
+
+    def save_model(self, request, obj, form, change):
+        if change and "holat" in form.changed_data:
+            obj.tekshirilgan, obj.tekshirgan = timezone.now(), request.user.username
+        super().save_model(request, obj, form, change)
+        if change and "holat" in form.changed_data:
+            telegram.xabarni_yangilash(obj)
+
+    def _belgilash(self, request, queryset, holat):
+        for t in queryset:
+            t.belgilash(holat, request.user.username)
+            telegram.xabarni_yangilash(t)
+        self.message_user(request, f"{queryset.count()} ta to'lov: {Tolov.Holat(holat).label}", messages.SUCCESS)
+
+    @admin.action(description="✅ Tasdiqlash", permissions=["change"])
+    def tasdiqlash(self, request, queryset):
+        self._belgilash(request, queryset, Tolov.Holat.TASDIQLANGAN)
+
+    @admin.action(description="❌ Rad etish", permissions=["change"])
+    def rad_etish(self, request, queryset):
+        self._belgilash(request, queryset, Tolov.Holat.RAD)
