@@ -1,4 +1,4 @@
-# Olimpiada platformasi ("Bilimdon")
+# Olimpiada platformasi ("Yosh bilimdonlar MEGM")
 
 Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
 

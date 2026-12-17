@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Bilimdon — boshlang'ich sinflar olimpiadasi{% endblock %}</title>
+  <title>{% block title %}Yosh bilimdonlar MEGM — boshlang'ich sinflar olimpiadasi{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'core/style.css' %}">
   <link rel="stylesheet" href="{% static 'core/bolimlar.css' %}">
   <style>@media print { @page { size: A4; margin: 12mm; } }</style>
@@ -13,11 +13,11 @@
   <header class="tepa">
     <div class="ichki">
       <button type="button" class="menyu-tugma" id="menyu-tugma" aria-label="Menyuni ochish" aria-controls="yon-panel" aria-expanded="false">☰</button>
-      <a class="logo" href="{% url 'home' %}">🏆 Bilimdon</a>
+      <a class="logo" href="{% url 'home' %}">🏆 Yosh bilimdonlar MEGM</a>
       <div class="panel-fon" id="panel-fon"></div>
       <div class="yon-panel" id="yon-panel">
         <div class="yon-panel-bosh">
-          <span class="logo">🏆 Bilimdon</span>
+          <span class="logo">🏆 Yosh bilimdonlar MEGM</span>
           <button type="button" class="yopish-tugma" id="panel-yopish" aria-label="Menyuni yopish">✕</button>
         </div>
         <nav class="menyu">
@@ -51,7 +51,7 @@
     {% block content %}{% endblock %}
   </main>
 
-  <footer class="ichki pastki">© Bilimdon olimpiadasi</footer>
+  <footer class="ichki pastki">© Yosh bilimdonlar MEGM</footer>
   <script>
     // Telefonda yon menyu
     (function () {
