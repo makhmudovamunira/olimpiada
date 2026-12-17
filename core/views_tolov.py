@@ -36,10 +36,10 @@ def tolov_sahifa(request, pk):
     if not o.pullikmi:
         return redirect("olimpiada", pk=pk)
     if o.joriy_holat == Olympiad.Holat.TUGAGAN:
-        messages.error(request, "Olimpiada yakunlangan, endi to'lov qabul qilinmaydi.")
+        messages.error(request, f"{o.tur_nomi.capitalize()} yakunlangan, endi to'lov qabul qilinmaydi.")
         return redirect("olimpiada", pk=pk)
     if o.sinf and request.user.sinf != o.sinf and not request.user.is_staff:
-        messages.error(request, f"Bu olimpiada faqat {o.get_sinf_display()} o'quvchilari uchun.")
+        messages.error(request, f"Bu {o.tur_nomi} faqat {o.get_sinf_display()} o'quvchilari uchun.")
         return redirect("olimpiada", pk=pk)
     tolov = Tolov.objects.filter(user=request.user, olympiad=o).first()
     if tolov and tolov.holat == Tolov.Holat.TASDIQLANGAN:

@@ -14,11 +14,23 @@
     <p>Natijalar keyinroq e'lon qilinadi.</p>
   {% endif %}
 
+  {% if orin %}
+    <div class="xabar info katta-matn">🏅 Siz <b>{{ orin.jami }}</b> ta qatnashchi ichida <b>{{ orin.orin }}-o'rindasiz</b></div>
+    <div class="olimp-malumot">
+      <div><span>🏅</span><b>{{ orin.orin }} / {{ orin.jami }}</b><small>O'rningiz</small></div>
+      <div><span>📈</span><b>{{ orin.ortda }} ta</b><small>Sizdan kam ball olganlar</small></div>
+      <div><span>📊</span><b>{{ orin.ortacha }}</b><small>O'rtacha ball</small></div>
+      <div><span>⭐</span><b>{{ orin.eng_yuqori }}</b><small>Eng yuqori ball</small></div>
+    </div>
+    <p class="izoh">Faqat shu testni yechganlar hisoblanadi.{% if not batafsil %} Yangi qatnashchilar qo'shilsa, o'rin o'zgarishi mumkin.{% endif %}</p>
+  {% endif %}
+
   {% if korsatish and not batafsil %}
-    <p class="izoh">To'g'ri javoblar olimpiada tugagandan keyin ko'rsatiladi.</p>
+    <p class="izoh">To'g'ri javoblar {{ o.tur_nomi }} muddati tugagandan keyin ko'rsatiladi.</p>
   {% endif %}
 
   <div class="tugmalar">
+    {% if urinish.sertifikat_bormi %}<a class="tugma" href="{% url 'sertifikat' urinish.pk %}">{% if urinish.diplommi %}📜 Diplomni olish{% else %}📄 Sertifikatni olish{% endif %}</a>{% endif %}
     {% if o.is_demo %}<a class="tugma" href="{% url 'olimpiada' o.pk %}">🔁 Qaytadan ishlash</a>{% endif %}
     <a class="tugma ikkinchi" href="{% url 'home' %}">Bosh sahifa</a>
   </div>

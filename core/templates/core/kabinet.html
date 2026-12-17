@@ -91,14 +91,14 @@
   <h2>🏅 Yutuqlarim tarixi</h2>
   {% if urinishlar %}
     <div class="jadval-quti"><table class="jadval">
-      <thead><tr><th>Olimpiada</th><th>Sana</th><th>Ball</th><th>O'rin</th><th>Hujjat</th></tr></thead>
+      <thead><tr><th>Olimpiada / test</th><th>Sana</th><th>Ball</th><th>O'rin</th><th>Hujjat</th></tr></thead>
       <tbody>
       {% for a in urinishlar %}
         <tr>
           <td><a href="{% url 'natija' a.olympiad_id %}">{{ a.olympiad.nomi }}</a></td>
           <td>{{ a.yakunlangan|date:"d.m.Y" }}</td>
           <td><b>{{ a.ball }}</b></td>
-          <td>{% if a.sertifikat_bormi %}{{ a.orin }}{% if a.orin <= 3 and a.ball > 0 %} 🥇{% endif %}{% else %}—{% endif %}</td>
+          <td>{% if a.sertifikat_bormi %}{{ a.orin }}{% if a.diplommi %} 🥇{% endif %}{% else %}—{% endif %}</td>
           <td>{% if a.sertifikat_bormi %}<a href="{% url 'sertifikat' a.pk %}">{% if a.diplommi %}📜 Diplom{% else %}📄 Sertifikat{% endif %}</a>{% else %}<small class="izoh">olimpiada tugagach</small>{% endif %}</td>
         </tr>
       {% endfor %}

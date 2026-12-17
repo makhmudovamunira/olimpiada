@@ -386,3 +386,48 @@ class TolovTest(TestCase):
             self.assertContains(r, "1 ta chek")
         t.refresh_from_db()
         self.assertEqual(t.telegram_xabar, "-200:9")
+
+
+class MonitoringTest(TestCase):
+    """«Bilim yulduzi» — migratsiyada yaratilgan 12 ta monitoring testi."""
+
+    def test_savollar_togri_tuzilgan(self):
+        testlar = Olympiad.objects.filter(monitoring=True)
+        self.assertEqual(testlar.count(), 12)
+        for o in testlar:
+            savollar = list(o.savollar.all())
+            self.assertEqual((len(savollar), o.jami_ball()), (20, 39), o.nomi)
+            self.assertEqual(o.narx, 10000 if "Matematika" in o.nomi or "Ingliz" in o.nomi else 7000)
+            self.assertTrue(o.faolmi or timezone.now() >= o.deadline)
+            self.assertEqual(len({s.matn for s in savollar}), 20, o.nomi)
+            for s in savollar:
+                self.assertEqual(len({m for _, m in s.variantlar()}), 4, s.matn)
+            for harf in "ABCD":
+                self.assertEqual(sum(s.togri == harf for s in savollar), 5)
+
+    def test_orin_va_darhol_sertifikat(self):
+        o = Olympiad.objects.create(nomi="Monitoring", sinf=3, monitoring=True, elon_qilingan=True)
+        s = [Question.objects.create(olympiad=o, matn=str(i), variant_a="1", variant_b="2", variant_c="3",
+                                     variant_d="4", togri="A", ball=b) for i, b in enumerate((9, 1))]
+        och(o)
+        kutilgan = [("a", "A", "A", 1, "A'lo"), ("b", "A", "B", 2, "A'lo"), ("c", "B", "A", 3, "")]
+        for login, j1, j2, orin, daraja in kutilgan:
+            u = User.objects.create_user(login, password="x", first_name=login, sinf=3)
+            self.client.force_login(u)
+            self.client.post(reverse("boshlash", args=[o.pk]))
+            self.client.post(reverse("yakunlash", args=[o.pk]), {f"s{s[0].id}": j1, f"s{s[1].id}": j2})
+            a = Attempt.objects.get(user=u)
+            self.assertEqual((a.orin_statistikasi()["orin"], a.daraja), (orin, daraja))
+            self.assertFalse(a.diplommi)
+            # Test hali ochiq, lekin o'rin va sertifikat darhol bor; to'g'ri javoblar esa yashirin
+            r = self.client.get(reverse("natija", args=[o.pk]))
+            self.assertContains(r, f"{orin}-o&#x27;rindasiz" if "&#x27;" in r.content.decode() else f"{orin}-o'rindasiz")
+            self.assertContains(r, reverse("sertifikat", args=[a.pk]))
+            self.assertNotContains(r, "Sizning javobingiz")
+            r = self.client.get(reverse("sertifikat", args=[a.pk]))
+            self.assertContains(r, "SERTIFIKAT")
+            self.assertNotContains(r, "olimpiadasida")
+        self.assertEqual(self.client.get(reverse("kabinet")).status_code, 200)
+        # Umumiy olimpiada reytingiga kirmaydi
+        o.yopish()
+        self.assertNotContains(self.client.get(reverse("reyting")), "Monitoring")

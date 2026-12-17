@@ -20,9 +20,15 @@ MUHLAT = timedelta(seconds=30)
 
 
 def home(request):
-    olimpiadalar = Olympiad.objects.filter(is_demo=False, elon_qilingan=True).defer("rasm")         .annotate(savollar_soni=Count("savollar"))
+    olimpiadalar = Olympiad.objects.filter(is_demo=False, elon_qilingan=True).defer("rasm") \
+        .annotate(savollar_soni=Count("savollar"))
     demo = Olympiad.objects.filter(is_demo=True).first()
-    return render(request, "core/home.html", {"olimpiadalar": olimpiadalar, "demo": demo})
+    # O'quvchining o'z sinfi testlari birinchi turadi
+    sinf = getattr(request.user, "sinf", None)
+    monitoring = sorted(olimpiadalar.filter(monitoring=True), key=lambda o: (o.sinf != sinf, o.sinf or 0, o.pk))
+    return render(request, "core/home.html", {
+        "olimpiadalar": olimpiadalar.filter(monitoring=False), "monitoring": monitoring, "demo": demo,
+    })
 
 
 ROLLAR = {
@@ -159,18 +165,18 @@ def boshlash(request, pk):
     urinish = _urinish(request, pk)
     if not o.faolmi and not (urinish and urinish.yakunlanganmi):
         if o.joriy_holat == Olympiad.Holat.TUGAGAN:
-            messages.error(request, "Olimpiada deadline'i tugagan, endi qatnashib bo'lmaydi.")
+            messages.error(request, f"{o.tur_nomi.capitalize()} muddati tugagan, endi qatnashib bo'lmaydi.")
         else:
-            messages.error(request, "Olimpiada hali ochilmagan.")
+            messages.error(request, f"{o.tur_nomi.capitalize()} hali ochilmagan.")
         return redirect("olimpiada", pk=pk)
     if not o.savollar.exists():
         messages.error(request, "Bu testda hali savollar yo'q.")
         return redirect("olimpiada", pk=pk)
     if o.sinf and request.user.sinf != o.sinf and not request.user.is_staff:
-        messages.error(request, f"Bu olimpiada faqat {o.get_sinf_display()} o'quvchilari uchun.")
+        messages.error(request, f"Bu {o.tur_nomi} faqat {o.get_sinf_display()} o'quvchilari uchun.")
         return redirect("olimpiada", pk=pk)
     if not urinish and not o.tolov_qilganmi(request.user):
-        messages.info(request, f"Olimpiadada qatnashish narxi {o.narx_matn} so'm. Avval to'lovni amalga oshiring.")
+        messages.info(request, f"{o.tur_nomi.capitalize()}da qatnashish narxi {o.narx_matn} so'm. Avval to'lovni amalga oshiring.")
         return redirect("olimpiada_tolov", pk=pk)
 
     if urinish and o.is_demo and (urinish.yakunlanganmi or urinish.vaqt_tugadimi):
@@ -278,4 +284,5 @@ def natija(request, pk):
         "korsatish": korsatish,
         "batafsil": batafsil,
         "qatorlar": qatorlar,
+        "orin": urinish.orin_statistikasi() if o.monitoring and korsatish else None,
     })

@@ -21,6 +21,9 @@ FANLAR = [
 ]
 
 
+# Monitoring testi sertifikatidagi darajalar: (kamida necha foiz ball, nomi)
+DARAJALAR = [(85, "A'lo"), (65, "Yaxshi"), (45, "Qoniqarli")]
+
 LOGIN_YORDAM = ("Kamida 6 ta belgi, lotin harfi bilan boshlansin. Keyin harf, raqam yoki @ . + - _ belgilari "
                 "bo'lishi mumkin (shart emas). Masalan: ali2016")
 
@@ -209,6 +212,11 @@ class Olympiad(models.Model):
         "Qatnashish narxi (so'm)", default=0,
         help_text="0 bo'lsa — bepul. Narx bo'lsa, o'quvchi chek yuboradi va admin tasdiqlagach test ochiladi.",
     )
+    monitoring = models.BooleanField(
+        "Monitoring testi", default=False,
+        help_text="Olimpiada emas, bilimni tekshirish testi: o'quvchi testni tugatishi bilan o'rnini ko'radi va "
+                  "baliga qarab sertifikat oladi. Diplom berilmaydi, umumiy reytingga qo'shilmaydi.",
+    )
     yaratilgan = models.DateTimeField("Yaratilgan", auto_now_add=True)
 
     class Meta:
@@ -273,6 +281,11 @@ class Olympiad(models.Model):
         for u in self.urinishlar.filter(yakunlangan__isnull=True).select_related("olympiad"):
             if u.vaqt_tugadimi:
                 u.yakunlash()
+
+    @property
+    def tur_nomi(self):
+        """Matnlarda ishlatiladi: «olimpiada»da / «test»da."""
+        return "test" if self.monitoring else "olimpiada"
 
     @property
     def pullikmi(self):
@@ -365,13 +378,40 @@ class Attempt(models.Model):
 
     @property
     def sertifikat_bormi(self):
-        """Sertifikat/diplom faqat haqiqiy olimpiada tugagandan keyin beriladi."""
+        """Olimpiadada — deadline'dan keyin, monitoring testida — test tugashi bilanoq beriladi."""
+        if self.olympiad.monitoring:
+            return self.yakunlanganmi and self.olympiad.natijani_korsatish
         return (self.yakunlanganmi and not self.olympiad.is_demo
                 and self.olympiad.joriy_holat == Olympiad.Holat.TUGAGAN)
 
     @property
     def diplommi(self):
-        return self.sertifikat_bormi and self.ball > 0 and self.orin <= 3
+        return not self.olympiad.monitoring and self.sertifikat_bormi and self.ball > 0 and self.orin <= 3
+
+    @property
+    def daraja(self):
+        """Monitoring sertifikatidagi daraja — to'plangan ball foiziga qarab (past ballda bo'sh)."""
+        foiz = self.ball * 100 / (self.olympiad.jami_ball() or 1)
+        for chegara, nom in DARAJALAR:
+            if foiz >= chegara:
+                return nom
+        return ""
+
+    def orin_statistikasi(self):
+        """Faqat shu testni yakunlagan o'quvchilar orasidagi o'rni (bir xil ball — bir xil o'rin)."""
+        self.olympiad.vaqti_tugaganlarni_yakunlash()
+        boshqalar = Attempt.objects.filter(
+            olympiad_id=self.olympiad_id, yakunlangan__isnull=False,
+            user__rol=User.Rol.OQUVCHI, user__is_staff=False,
+        ).exclude(pk=self.pk)
+        ballar = [*boshqalar.values_list("ball", flat=True), self.ball]
+        return {
+            "orin": sum(b > self.ball for b in ballar) + 1,
+            "jami": len(ballar),
+            "ortda": sum(b < self.ball for b in ballar),
+            "ortacha": round(sum(ballar) / len(ballar), 1),
+            "eng_yuqori": max(ballar),
+        }
 
     def yakunlash(self):
         with transaction.atomic():

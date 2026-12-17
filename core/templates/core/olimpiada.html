@@ -32,21 +32,21 @@
       {% if tolov and tolov.holat == 'rad' %}
         <div class="xabar error">❌ Chekingiz rad etildi. To'lovni tekshirib, chekni qaytadan yuboring.</div>
       {% endif %}
-      <p>Olimpiadada qatnashish uchun <b>{{ o.narx_matn }} so'm</b> to'lov qiling.</p>
+      <p>{{ o.tur_nomi|capfirst }}da qatnashish uchun <b>{{ o.narx_matn }} so'm</b> to'lov qiling.</p>
       <a class="tugma katta" href="{% url 'olimpiada_tolov' o.pk %}">💳 To'lov qilish</a>
     {% endif %}
   {% endif %}
 
   {% if urinish and urinish.yakunlanganmi and not o.is_demo %}
-    <p class="katta-matn">✅ Siz bu olimpiadani yakunlagansiz.</p>
+    <p class="katta-matn">✅ Siz bu {{ o.tur_nomi }}ni yakunlagansiz.</p>
     <a class="tugma katta" href="{% url 'natija' o.pk %}">Natijani ko'rish</a>
 
   {% elif holat == 'draft' %}
     <div class="kutish" id="kutish">
       <div class="soat">⏳</div>
-      <p class="katta-matn">Olimpiada hali ochilmagan</p>
+      <p class="katta-matn">{{ o.tur_nomi|capfirst }} hali ochilmagan</p>
       {% if o.boshlanish %}<p>Ochilish vaqti: <b>{{ o.boshlanish|date:"d.m.Y H:i" }}</b></p>{% endif %}
-      <p>Olimpiada ochilishi bilan bu sahifa <b>o'zi yangilanadi</b>.</p>
+      <p>{{ o.tur_nomi|capfirst }} ochilishi bilan bu sahifa <b>o'zi yangilanadi</b>.</p>
     </div>
 
   {% elif holat == 'started' %}
@@ -68,7 +68,7 @@
     {% endif %}
 
   {% else %}
-    <p class="katta-matn">Olimpiada yakunlangan.</p>
+    <p class="katta-matn">{{ o.tur_nomi|capfirst }} yakunlangan.</p>
     {% if urinish %}<a class="tugma katta" href="{% url 'natija' o.pk %}">Natijani ko'rish</a>
     {% else %}<p>Deadline tugagan — endi qatnashib bo'lmaydi.</p>{% endif %}
   {% endif %}

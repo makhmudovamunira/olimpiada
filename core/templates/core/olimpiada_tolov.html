@@ -3,7 +3,7 @@
 {% block content %}
 <div class="forma-quti keng">
   <p><a href="{% url 'olimpiada' o.pk %}">← {{ o.nomi }}</a></p>
-  <h1>💳 Olimpiada uchun to'lov</h1>
+  <h1>💳 {{ o.tur_nomi|capfirst }} uchun to'lov</h1>
 
   {% if tolov and tolov.holat == 'kutilmoqda' %}
     <div class="xabar">⏳ Siz chek yuborgansiz, u tekshirilmoqda. Xato chek yuborgan bo'lsangiz, pastdan yangisini yuklang.</div>
@@ -42,7 +42,7 @@
       </div>
     </div>
   </div>
-  <p class="izoh">Admin chekni tekshirib tasdiqlagach, olimpiada sahifasida «Testni boshlash» tugmasi paydo bo'ladi.</p>
+  <p class="izoh">Admin chekni tekshirib tasdiqlagach, {{ o.tur_nomi }} sahifasida «Testni boshlash» tugmasi paydo bo'ladi.</p>
 </div>
 {% endblock %}
 

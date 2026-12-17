@@ -149,12 +149,12 @@ class OlympiadAdmin(admin.ModelAdmin):
     form = OlympiadForm
     list_display = ("nomi", "sinf", "narx", "holat_korinishi", "boshlanish", "deadline", "savollar_soni", "jami_ball",
                     "davomiyligi", "elon_qilingan", "is_demo")
-    list_filter = ("sinf", "is_demo")
+    list_filter = ("sinf", "monitoring", "is_demo")
     search_fields = ("nomi",)
     inlines = [QuestionInline]
     actions = ["ochish", "yopish"]
     fieldsets = (
-        (None, {"fields": ("nomi", "tavsif", "sinf", "narx", "is_demo", "elon_qilingan", "natijani_korsatish")}),
+        (None, {"fields": ("nomi", "tavsif", "sinf", "narx", "is_demo", "monitoring", "elon_qilingan", "natijani_korsatish")}),
         ("Rasm", {"fields": ("rasm_korinishi", "rasm_fayl", "rasmni_ochirish")}),
         ("Vaqt", {
             "description": "O'quvchilar ochilish vaqti bilan deadline orasida, o'zlariga qulay paytda testni boshlaydi. "

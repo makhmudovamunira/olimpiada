@@ -11,8 +11,8 @@ from .models import FANLAR, SINFLAR, Attempt, Material, Olympiad, TeacherRequest
 
 
 def _tugagan_olimpiadalar():
-    """Reyting va sertifikatlar uchun faqat tugagan haqiqiy olimpiadalar hisoblanadi."""
-    tugaganlar = list(Olympiad.objects.filter(is_demo=False, deadline__lte=timezone.now()).defer("rasm"))
+    """Reyting uchun faqat tugagan haqiqiy olimpiadalar hisoblanadi (monitoring testlari kirmaydi)."""
+    tugaganlar = list(Olympiad.objects.filter(is_demo=False, monitoring=False, deadline__lte=timezone.now()).defer("rasm"))
     for o in tugaganlar:
         o.vaqti_tugaganlarni_yakunlash()  # deadline'da ishlab turganlarning natijasi ham hisoblansin
     return [o.id for o in tugaganlar]
