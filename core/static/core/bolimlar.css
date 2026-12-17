@@ -137,22 +137,38 @@
 @media (max-width: 600px) { .a4 { padding: 16px; min-height: 0; font-size: 12pt; } }
 
 /* ---------- Sertifikat ---------- */
+/* O'lchamlar cqw'da (sertifikat eniga nisbatan) — telefon, kompyuter va qog'ozda bir xil ko'rinadi */
 .sertifikat-sahifa { padding: 16px; }
 .sertifikat-sahifa .chop-panel { max-width: 297mm; margin: 0 auto 16px; }
+.sertifikat-quti { max-width: 297mm; margin: 0 auto; container-type: inline-size; }
 .sertifikat {
-  max-width: 297mm; aspect-ratio: 297 / 210; margin: 0 auto; background: #fff; padding: 10mm;
-  border: 3mm solid var(--asosiy); box-shadow: 0 4px 24px rgba(0, 0, 0, .12);
+  --sert: #312e81; position: relative; aspect-ratio: 297 / 210; overflow: hidden; color: #1f2937;
+  background: radial-gradient(circle at 50% 45%, #fff 0, #fffdf6 55%, #fbf3dc 100%); box-shadow: 0 4px 24px rgba(0, 0, 0, .15);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
 }
-.sertifikat.diplom { border-color: var(--sariq); background: #fffdf5; }
-.sert-ichki { height: 100%; border: 1px solid #c7d2fe; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 8mm; }
-.diplom .sert-ichki { border-color: #fcd34d; }
-.sert-logo { font-weight: 800; color: var(--asosiy); font-size: 1.2rem; }
-.sert-tur { font-size: clamp(2rem, 6vw, 3.6rem); font-weight: 900; letter-spacing: .15em; color: var(--asosiy); margin: 4px 0 8px; }
-.diplom .sert-tur { color: #b45309; }
-.sert-ism { font-size: clamp(1.5rem, 4.5vw, 2.6rem); font-weight: 800; border-bottom: 2px solid #000; padding: 0 20px 4px; margin: 6px 0; font-family: Georgia, serif; }
-.sert-asosiy { font-size: 1.2rem; max-width: 80%; }
-.sert-kichik { color: #444; margin: 4px 0; }
-.sert-past { display: flex; justify-content: space-between; width: 100%; margin-top: auto; color: #444; font-size: .9rem; }
+.sertifikat.diplom { --sert: #7f1d1d; }
+.sert-fon { position: absolute; inset: 0; width: 100%; height: 100%; }
+.sert-rang { fill: var(--sert); }
+.sert-ichki { position: absolute; inset: 0; padding: 7cqw 9cqw 5cqw; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.sert-ichki p { margin: 0; }
+.sert-logo { font-weight: 800; color: var(--sert); font-size: 1.9cqw; }
+.sert-tur { font: 700 6.8cqw/1.15 Georgia, "Times New Roman", serif; letter-spacing: .14em; margin-right: -.14em; color: var(--sert); }
+.sert-bezak { display: flex; align-items: center; gap: 1cqw; color: #c8922b; font-size: 1.6cqw; line-height: 1; margin: .6cqw 0 1.6cqw; }
+.sert-bezak i { width: 14cqw; height: .15cqw; background: #c8922b; }
+.sert-kichik { color: #4b5563; font-size: 1.6cqw; }
+.sert-ism {
+  font: italic 700 3.9cqw/1.2 Georgia, "Times New Roman", serif; color: #111827; max-width: 100%; overflow-wrap: anywhere;
+  border-bottom: .15cqw solid #c8922b; padding: 0 3cqw .6cqw; margin: .8cqw 0 1cqw;
+}
+.sertifikat .sert-asosiy { font-size: 2cqw; line-height: 1.5; max-width: 66cqw; text-wrap: balance; margin-top: 1.6cqw; }
+.sert-asosiy b { color: var(--sert); }
+.sert-past { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 3cqw; width: 70cqw; margin-top: auto; font-size: 1.6cqw; }
+.sert-past > div:not(.sert-medal) { display: flex; flex-direction: column; padding-bottom: 1.5cqw; }
+.sert-past span { border-top: .1cqw solid #9ca3af; margin-top: .4cqw; padding-top: .4cqw; color: #6b7280; font-size: 1.3cqw; }
+.sert-medal svg { display: block; width: 17cqw; }
+.sert-ball { font: 700 27px Georgia, "Times New Roman", serif; fill: var(--sert); }
+.sert-jami { font: 600 8.5px Arial, sans-serif; fill: #6b7280; }
+.sertifikat .sert-ustoz { margin-top: .8cqw; font-size: 1.4cqw; }
 
 /* ---------- Printerga chop etish ---------- */
 @media print {
@@ -162,10 +178,8 @@
   .a4 { box-shadow: none; padding: 0; min-height: 0; max-width: none; }
   .a4-matn table, .a4-matn tr { page-break-inside: avoid; }
   .sertifikat-sahifa { padding: 0; }
-  .sertifikat {
-    box-shadow: none; width: 297mm; height: 210mm; max-width: none; aspect-ratio: auto;
-    -webkit-print-color-adjust: exact; print-color-adjust: exact;
-  }
+  .sertifikat-quti { width: 297mm; max-width: none; }
+  .sertifikat { box-shadow: none; width: 297mm; height: 209.8mm; aspect-ratio: auto; }
 }
 
 /* To'lov sahifasi */
@@ -175,3 +189,10 @@
 .karta-raqam { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 10px 0 6px; }
 .karta-raqam code { font-size: 1.5rem; font-weight: 700; letter-spacing: 2px; background: var(--asosiy-och); padding: 8px 14px; border-radius: 10px; }
 .chek-forma { display: grid; gap: 10px; margin-top: 10px; }
+
+/* Chek yuborilgandan keyingi oyna */
+.chek-oyna { border: 0; border-radius: 18px; padding: 28px 24px; max-width: min(400px, calc(100vw - 32px)); margin: auto; text-align: center; box-shadow: 0 20px 60px rgba(0, 0, 0, .3); }
+.chek-oyna::backdrop { background: rgba(17, 24, 39, .55); }
+.chek-oyna-belgi { font-size: 3rem; line-height: 1; }
+.chek-oyna h2 { margin: 12px 0 8px; }
+.chek-oyna .tugma { width: 100%; margin-top: 8px; }

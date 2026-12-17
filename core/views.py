@@ -117,8 +117,12 @@ def olimpiada(request, pk):
     holat_ = o.joriy_holat
     qolgan = o.deadlinegacha_daqiqa
     tolov = Tolov.objects.filter(user=request.user, olympiad=o).defer("chek").first() if o.pullikmi else None
+    chek_yuborildi = request.session.get("chek_yuborildi") == o.pk
+    if chek_yuborildi:
+        del request.session["chek_yuborildi"]
     return render(request, "core/olimpiada.html", {
         "o": o,
+        "chek_yuborildi": chek_yuborildi,
         "urinish": urinish,
         "tolov": tolov,
         "tolandi": o.tolov_qilganmi(request.user),

@@ -297,7 +297,15 @@ class TolovTest(TestCase):
             self.assertEqual(self._chek_yubor().status_code, 302)
         t = Tolov.objects.get()
         self.assertEqual((t.holat, t.summa), ("kutilmoqda", 10000))
-        self.assertContains(self.client.get(reverse("olimpiada", args=[self.o.pk])), "tekshirilmoqda")
+        # Oyna faqat bir marta chiqadi, yozuv esa tasdiqlanguncha turadi; test hali yopiq
+        r = self.client.get(reverse("olimpiada", args=[self.o.pk]))
+        self.assertContains(r, 'id="chek-oyna"')
+        r = self.client.get(reverse("olimpiada", args=[self.o.pk]))
+        self.assertNotContains(r, 'id="chek-oyna"')
+        self.assertContains(r, "Birozdan keyin tekshiring")
+        self.assertNotContains(r, "Testni boshlash")
+        self.client.post(reverse("boshlash", args=[self.o.pk]))
+        self.assertEqual(Attempt.objects.count(), 0)
         # Noto'g'ri fayl
         from django.core.files.uploadedfile import SimpleUploadedFile
         r = self.client.post(reverse("olimpiada_tolov", args=[self.o.pk]),

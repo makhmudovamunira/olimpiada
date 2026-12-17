@@ -67,7 +67,7 @@ def tolov_sahifa(request, pk):
             tolov.tekshirilgan, tolov.tekshirgan, tolov.telegram_xabar = None, "", ""
             tolov.save()
             telegram.chek_yuborish(tolov)
-            messages.success(request, "Chek yuborildi! Admin tekshirib tasdiqlagach, test ochiladi.")
+            request.session["chek_yuborildi"] = o.pk  # sahifada bir marta oyna chiqadi
             return redirect("olimpiada", pk=pk)
 
     return render(request, "core/olimpiada_tolov.html", {

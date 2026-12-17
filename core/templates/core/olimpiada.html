@@ -26,7 +26,8 @@
     {% if tolandi %}
       <div class="xabar success">✅ To'lovingiz tasdiqlangan.</div>
     {% elif tolov and tolov.holat == 'kutilmoqda' %}
-      <div class="xabar info">⏳ <b>Chekingiz tekshirilmoqda.</b> Admin tasdiqlashi bilan bu sahifa o'zi yangilanadi.
+      <div class="xabar info">⏳ <b>Chekingiz tekshirilmoqda. Birozdan keyin tekshiring.</b>
+        <br>Test admin chekni tasdiqlagandan keyin ochiladi. Bu sahifa ochiq tursa, o'zi yangilanadi.
         <br><a href="{% url 'olimpiada_tolov' o.pk %}">Chekni qaytadan yuborish</a></div>
     {% else %}
       {% if tolov and tolov.holat == 'rad' %}
@@ -73,9 +74,21 @@
     {% else %}<p>Deadline tugagan — endi qatnashib bo'lmaydi.</p>{% endif %}
   {% endif %}
 </div>
+{% if chek_yuborildi and tolov.holat == 'kutilmoqda' %}
+<dialog class="chek-oyna" id="chek-oyna" aria-labelledby="chek-oyna-nom">
+  <div class="chek-oyna-belgi">✅</div>
+  <h2 id="chek-oyna-nom">Chekingiz yuborildi!</h2>
+  <p>Admin chekni tasdiqlagandan keyin test ochiladi.</p>
+  <p><b>⏳ Birozdan keyin tekshiring.</b></p>
+  <form method="dialog"><button class="tugma katta">Tushunarli</button></form>
+</dialog>
+{% endif %}
 {% endblock %}
 
 {% block scripts %}
+{% if chek_yuborildi and tolov.holat == 'kutilmoqda' %}
+<script>document.getElementById("chek-oyna").showModal();</script>
+{% endif %}
 {% if holat == 'draft' or tolov.holat == 'kutilmoqda' %}
 <script>
   // Har 5 soniyada olimpiada ochildimi yoki to'lov tasdiqlandimi — tekshiramiz.

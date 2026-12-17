@@ -13,13 +13,43 @@
     <a class="orqaga" href="{% url 'kabinet' %}">← Kabinet</a>
     <button class="tugma" onclick="window.print()">🖨 Chop etish / PDF saqlash</button>
   </div>
+  <div class="sertifikat-quti">
   <div class="sertifikat {% if a.diplommi %}diplom{% endif %}">
+    <svg class="sert-fon" viewBox="0 0 297 210" aria-hidden="true">
+      <defs>
+        <linearGradient id="tilla" x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stop-color="#f6d77a"/><stop offset=".5" stop-color="#c8922b"/><stop offset="1" stop-color="#f3d06b"/>
+        </linearGradient>
+        {# Fondagi nozik naqsh: aylantirilgan ellipslar #}
+        <ellipse id="e1" cx="148.5" cy="105" rx="78" ry="30"/>
+        <g id="e3"><use href="#e1"/><use href="#e1" transform="rotate(7.5 148.5 105)"/><use href="#e1" transform="rotate(15 148.5 105)"/><use href="#e1" transform="rotate(22.5 148.5 105)"/></g>
+        <g id="naqsh" fill="none" stroke="url(#tilla)" stroke-width=".25">
+          <path d="M16 40V24Q16 16 24 16H40M19 36V26Q19 19 26 19H36M19 36c0 5 6 5 6 1s-5-3-4 0M36 19c5 0 5 6 1 6s-3-5 0-4" stroke-width=".6"/>
+          <path d="M24 21l1 2 2 1-2 1-1 2-1-2-2-1 2-1Z" fill="url(#tilla)" stroke="none"/>
+        </g>
+        <g id="burchak">
+          <path class="sert-rang" d="M0 0H74C50 8 26 24 0 62Z"/>
+          <path d="M0 62C26 24 50 8 74 0h7C54 9 27 28 0 70Z" fill="url(#tilla)"/>
+          <path d="M0 78C30 33 57 12 89 0" fill="none" stroke="url(#tilla)" stroke-width=".6"/>
+        </g>
+      </defs>
+      <g fill="none" stroke="#c8922b" stroke-width=".2" opacity=".22">
+        <use href="#e3"/><use href="#e3" transform="rotate(30 148.5 105)"/><use href="#e3" transform="rotate(60 148.5 105)"/><use href="#e3" transform="rotate(90 148.5 105)"/><use href="#e3" transform="rotate(120 148.5 105)"/><use href="#e3" transform="rotate(150 148.5 105)"/>
+      </g>
+      <use href="#naqsh" transform="translate(297 0) scale(-1 1)"/>
+      <use href="#naqsh" transform="translate(0 210) scale(1 -1)"/>
+      <use href="#burchak"/>
+      <use href="#burchak" transform="rotate(180 148.5 105)"/>
+      <rect x="9" y="9" width="279" height="192" rx="3" fill="none" stroke="url(#tilla)" stroke-width="1"/>
+      <rect x="11.5" y="11.5" width="274" height="187" rx="2" fill="none" stroke="url(#tilla)" stroke-width=".3"/>
+    </svg>
     <div class="sert-ichki">
       <div class="sert-logo">{% if a.olympiad.monitoring %}⭐ Bilimdon{% else %}🏆 Bilimdon olimpiadasi{% endif %}</div>
       <div class="sert-tur">{% if a.diplommi %}DIPLOM{% else %}SERTIFIKAT{% endif %}</div>
+      <div class="sert-bezak"><i></i>★<i></i></div>
       <p class="sert-kichik">Ushbu {% if a.diplommi %}diplom{% else %}sertifikat{% endif %}</p>
       <div class="sert-ism">{{ a.user.get_full_name }}</div>
-      <p class="sert-kichik">{{ a.user.maktab }}{% if a.user.sinf %}, {{ a.user.get_sinf_display }}{% endif %} o'quvchisiga</p>
+      <p class="sert-kichik">{{ a.user.maktab }}{% if a.user.sinf %}{% if a.user.maktab %}, {% endif %}{{ a.user.get_sinf_display }}{% endif %} o'quvchisiga</p>
       <p class="sert-asosiy">
         {% if a.olympiad.monitoring %}
         «{{ a.olympiad.nomi }}» monitoring testida
@@ -29,12 +59,26 @@
         {% if a.diplommi %}<b>{{ a.orin }}-o'rinni</b> egallagani{% else %}faol ishtirok etgani{% endif %} uchun berildi.
         {% endif %}
       </p>
-      <p class="sert-kichik">To'plangan ball: <b>{{ a.ball }} / {{ jami }}</b>{% if a.user.oqituvchi %} · O'qituvchisi: {{ a.user.oqituvchi.get_full_name }}{% endif %}</p>
       <div class="sert-past">
-        <div>Sana: {{ a.yakunlangan|date:"d.m.Y" }}</div>
-        <div>Hujjat raqami: BLM-{{ a.olympiad_id }}-{{ a.pk }}</div>
+        <div><b>{{ a.yakunlangan|date:"d.m.Y" }}</b><span>Sana</span></div>
+        <div class="sert-medal">
+          <svg viewBox="-25 0 150 130" aria-hidden="true">
+            <defs><path id="barg" d="M50 -14c6 4 7 11 1 17c-6-5-6-12-1-17Z" fill="url(#tilla)"/>
+              <g id="shox"><use href="#barg" transform="rotate(62 50 48)"/><use href="#barg" transform="rotate(80 50 48)"/><use href="#barg" transform="rotate(98 50 48)"/><use href="#barg" transform="rotate(116 50 48)"/><use href="#barg" transform="rotate(134 50 48)"/></g></defs>
+            <use href="#shox"/><use href="#shox" transform="translate(100 0) scale(-1 1)"/>
+            <path class="sert-rang" d="M28 78 16 126l20-10 12 13 6-44ZM72 78l12 48-20-10-12 13-6-44Z"/>
+            <circle cx="50" cy="48" r="45" fill="none" stroke="url(#tilla)" stroke-width="6" stroke-dasharray="4.5 2.57"/>
+            <circle cx="50" cy="48" r="43" fill="url(#tilla)"/>
+            <circle cx="50" cy="48" r="35" fill="#fffdf6"/>
+            <text class="sert-ball" x="50" y="51" text-anchor="middle">{{ a.ball }}</text>
+            <text class="sert-jami" x="50" y="67" text-anchor="middle">{{ jami }} balldan</text>
+          </svg>
+        </div>
+        <div><b>BLM-{{ a.olympiad_id }}-{{ a.pk }}</b><span>Hujjat raqami</span></div>
       </div>
+      {% if a.user.oqituvchi %}<p class="sert-kichik sert-ustoz">O'qituvchisi: <b>{{ a.user.oqituvchi.get_full_name }}</b></p>{% endif %}
     </div>
+  </div>
   </div>
 </body>
 </html>

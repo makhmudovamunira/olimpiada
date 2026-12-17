@@ -6,3 +6,6 @@ staticfiles/
 .env
 lokal_admin.txt
 .claude/
+
+# Savol va javob fayllari (repo ochiq, shuning uchun git'ga kirmaydi)
+savollar/

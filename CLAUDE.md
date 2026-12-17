@@ -62,6 +62,9 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
 - 12 ta test: 2–4-sinf × matematika, ingliz tili (10 000), ona tili, tabiiy fan (7 000). 20 savol, 39 ball (7×1, 7×2, 6×3),
   deadline 2026-12-25 23:59. Savollar `core/monitoring_savollari.py`, migratsiya 0014 yaratadi.
 
+- (2026-12-17) Chek yuborilgach oyna chiqadi («Birozdan keyin tekshiring»); test faqat admin tasdiqlagandan keyin ochiladi
+  (foydalanuvchi qarori: AI chek tekshiruvi hozircha yo'q). Sertifikat/diplom yangi dizaynda (SVG, cqw o'lchamlar).
+
 ## Keyinroq qilinadi
 - Parolni SMS orqali tiklash (foydalanuvchi so'radi; SMS provayder shartnomasi kerak, telefon hozir ixtiyoriy maydon)
 - Click, Payme orqali avtomatik to'lov va elektron chek (YaTT/MChJ shartnomasi kerak)
