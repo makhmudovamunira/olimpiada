@@ -56,7 +56,7 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
 - Admin'da "To'lovlar" bo'limi: chekni ko'rish, tasdiqlash/rad etish action'lari (bot ishlamasa ham shu yerdan).
 - Lokal sinov o'quvchisi login/paroli ham `lokal_admin.txt` da.
 
-## 5-bosqich (2026-12-17) — "Bilim yulduzi" monitoring testlari
+## 5-bosqich (2026-12-17) — "Yosh bilimdonlar MEGM" monitoring testlari
 - `Olympiad.monitoring` — olimpiada emas, bilimni tekshirish testi: tugashi bilan o'rin statistikasi (faqat shu testni
   yechganlar ichida) va ballga qarab sertifikat (A'lo 85%+, Yaxshi 65%+, Qoniqarli 45%+). Diplom yo'q, umumiy reytingga kirmaydi.
 - 12 ta test: 2–4-sinf × matematika, ingliz tili (10 000), ona tili, tabiiy fan (7 000). 20 savol, 39 ball (7×1, 7×2, 6×3),

@@ -1,4 +1,4 @@
-"""«Bilim yulduzi – 1-test»: 2–4-sinflar uchun 1-yarim yillik monitoring savollari (12 ta test × 20 savol).
+"""«Yosh bilimdonlar MEGM – 1-test»: 2–4-sinflar uchun 1-yarim yillik monitoring savollari (12 ta test × 20 savol).
 
 Har bir savol: (matn, TO'G'RI javob, xato, xato, xato). Variantlar bazaga yozishda aralashtiriladi.
 Har testda: 1–7 oson (1 ball), 8–14 murakkabroq (2 ball), 15–20 mantiqiy (3 ball) — jami 39 ball.
@@ -373,7 +373,7 @@ SAVOLLAR = {
 
 
 def test_nomi(fan, sinf):
-    return f"Bilim yulduzi – 1-test: {FANLAR[fan][0]} ({sinf}-sinf)"
+    return f"Yosh bilimdonlar MEGM – 1-test: {FANLAR[fan][0]} ({sinf}-sinf)"
 
 
 def tayyor_savollar(fan, sinf):

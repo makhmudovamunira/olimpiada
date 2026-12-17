@@ -397,7 +397,7 @@ class TolovTest(TestCase):
 
 
 class MonitoringTest(TestCase):
-    """«Bilim yulduzi» — migratsiyada yaratilgan 12 ta monitoring testi."""
+    """«Yosh bilimdonlar MEGM» — migratsiyada yaratilgan 12 ta monitoring testi."""
 
     def test_savollar_togri_tuzilgan(self):
         testlar = Olympiad.objects.filter(monitoring=True)
