@@ -11,7 +11,7 @@
       <tr><th>Rol</th><td>{{ u.get_rol_display }}</td></tr>
       {% if u.sinf %}<tr><th>Sinf</th><td>{{ u.get_sinf_display }}</td></tr>{% endif %}
       {% if u.fan %}<tr><th>Fan</th><td>{{ u.fan }}</td></tr>{% endif %}
-      <tr><th>Maktab</th><td>{{ u.maktab|default:"—" }}</td></tr>
+      {% if u.maktab %}<tr><th>Maktab</th><td>{{ u.maktab }}</td></tr>{% endif %}
       <tr><th>Login</th><td>{{ u.username }}</td></tr>
     </table>
   </section>

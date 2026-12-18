@@ -27,15 +27,21 @@ class OlimpiadaTest(TestCase):
 
     def test_royxatdan_otish(self):
         r = self.client.post(reverse("royxat_rol", args=["oquvchi"]), {
-            "first_name": "Vali", "last_name": "Karimov", "sinf": "3", "maktab": "12-maktab",
+            "first_name": "Vali", "last_name": "Karimov", "sinf": "3", "telefon": "+998 90 123 45 67",
             "username": "vali2016", "password1": "1234", "password2": "1234",
         })
         self.assertRedirects(r, reverse("kabinet"))
         self.assertTrue(User.objects.filter(username="vali2016", sinf=3, rol="oquvchi").exists())
+        # Ro'yxatda maktab va viloyat so'ralmaydi, telefon majburiy
+        self.client.logout()
+        r = self.client.get(reverse("royxat_rol", args=["oquvchi"]))
+        self.assertNotContains(r, 'name="maktab"')
+        self.assertNotContains(r, 'name="hudud"')
+        self.assertContains(r, 'name="telefon"')
 
     def test_login_va_parol_qoidalari(self):
         User.objects.create_user("bekzod1", password="x")
-        asosiy = {"first_name": "Vali", "last_name": "K", "sinf": "3", "maktab": "12-maktab"}
+        asosiy = {"first_name": "Vali", "last_name": "K", "sinf": "3", "telefon": "+998 90 123 45 67"}
         holatlar = {
             "abc12": "kamida 6",              # qisqa
             "1bekzod": "lotin harfi",         # raqam bilan boshlangan
@@ -59,7 +65,7 @@ class OlimpiadaTest(TestCase):
 
     def test_oqituvchi_royxati(self):
         self.client.post(reverse("royxat_rol", args=["oqituvchi"]), {
-            "first_name": "Nodira", "last_name": "Aliyeva", "fan": "Matematika", "maktab": "12-maktab",
+            "first_name": "Nodira", "last_name": "Aliyeva", "fan": "Matematika", "telefon": "+998 90 123 45 67",
             "username": "nodira", "password1": "Kuchli-parol-77", "password2": "Kuchli-parol-77",  # 6 ta harf
         })
         self.assertEqual(User.objects.get(username="nodira").rol, "oqituvchi")
@@ -401,13 +407,25 @@ class MonitoringTest(TestCase):
 
     def test_savollar_togri_tuzilgan(self):
         testlar = Olympiad.objects.filter(monitoring=True)
-        self.assertEqual(testlar.count(), 12)
+        # 1-test: 1-sinf 3 ta fan + 2–4-sinf 4 tadan; 2-test ham shuncha
+        self.assertEqual(testlar.filter(nomi__contains="1-test").count(), 15)
+        self.assertEqual(testlar.filter(nomi__contains="2-test").count(), 15)
+        self.assertFalse(testlar.filter(sinf=1, nomi__contains="Ona tili").exists())
+        # Savol takrorlanmaydi (matni bir xil bo'lsa ham, variantlari boshqa: «Eng katta sonni toping.»)
+        barcha = [(s.matn, frozenset(m for _, m in s.variantlar()))
+                  for s in Question.objects.filter(olympiad__monitoring=True)]
+        self.assertEqual(len(barcha), 600)
+        self.assertEqual(len(set(barcha)), 600, "Savollar takrorlanmasligi kerak")
         for o in testlar:
             savollar = list(o.savollar.all())
             self.assertEqual((len(savollar), o.jami_ball()), (20, 39), o.nomi)
-            self.assertEqual(o.narx, 10000 if "Matematika" in o.nomi or "Ingliz" in o.nomi else 7000)
-            self.assertTrue(o.faolmi or timezone.now() >= o.deadline)
-            self.assertEqual(len({s.matn for s in savollar}), 20, o.nomi)
+            self.assertEqual(o.narx, 10000)
+            if "2-test" in o.nomi:
+                self.assertEqual(timezone.localtime(o.boshlanish).strftime("%d.%m.%Y %H:%M"), "26.12.2026 00:00")
+                self.assertEqual(timezone.localtime(o.deadline).strftime("%d.%m.%Y %H:%M"), "31.12.2026 23:59")
+            else:
+                self.assertEqual(timezone.localtime(o.deadline).strftime("%d.%m.%Y %H:%M"), "25.12.2026 23:59")
+                self.assertTrue(o.faolmi or timezone.now() >= o.deadline)
             for s in savollar:
                 self.assertEqual(len({m for _, m in s.variantlar()}), 4, s.matn)
             for harf in "ABCD":

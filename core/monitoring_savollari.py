@@ -1,9 +1,13 @@
-"""«Yosh bilimdonlar MEGM – 1-test»: 2–4-sinflar uchun 1-yarim yillik monitoring savollari (12 ta test × 20 savol).
+"""«Yosh bilimdonlar MEGM»: 1-yarim yillik monitoring savollari.
+
+SAVOLLAR — 1-test (2–4-sinflar shu yerda, 1-sinf monitoring_savollari_2.py da), SAVOLLAR_2 — 2-test.
 
 Har bir savol: (matn, TO'G'RI javob, xato, xato, xato). Variantlar bazaga yozishda aralashtiriladi.
 Har testda: 1–7 oson (1 ball), 8–14 murakkabroq (2 ball), 15–20 mantiqiy (3 ball) — jami 39 ball.
 """
 import random
+
+from .monitoring_savollari_2 import SAVOLLAR_1SINF, SAVOLLAR_2
 
 BALLAR = [1] * 7 + [2] * 7 + [3] * 6
 
@@ -11,8 +15,8 @@ BALLAR = [1] * 7 + [2] * 7 + [3] * 6
 FANLAR = {
     "matematika": ("Matematika", 10000),
     "ingliz": ("Ingliz tili", 10000),
-    "ona_tili": ("Ona tili", 7000),
-    "tabiiy": ("Tabiiy fan", 7000),
+    "ona_tili": ("Ona tili", 10000),
+    "tabiiy": ("Tabiiy fan", 10000),
 }
 
 SAVOLLAR = {
@@ -372,20 +376,24 @@ SAVOLLAR = {
 }
 
 
-def test_nomi(fan, sinf):
-    return f"Yosh bilimdonlar MEGM – 1-test: {FANLAR[fan][0]} ({sinf}-sinf)"
+SAVOLLAR.update(SAVOLLAR_1SINF)
+TESTLAR = {1: SAVOLLAR, 2: SAVOLLAR_2}
 
 
-def tayyor_savollar(fan, sinf):
+def test_nomi(fan, sinf, test=1):
+    return f"Yosh bilimdonlar MEGM – {test}-test: {FANLAR[fan][0]} ({sinf}-sinf)"
+
+
+def tayyor_savollar(fan, sinf, test=1):
     """Variantlari aralashtirilgan savollar: (matn, [A, B, C, D], to'g'ri harf, ball).
 
     To'g'ri javoblar har testda A, B, C, D ga teng (5 tadan) taqsimlanadi.
     """
-    r = random.Random(f"{fan}-{sinf}")
+    r = random.Random(f"{fan}-{sinf}" if test == 1 else f"{fan}-{sinf}-{test}")
     harflar = list("ABCD" * 5)
     r.shuffle(harflar)
     natija = []
-    for (matn, togri, *xatolar), harf, ball in zip(SAVOLLAR[fan, sinf], harflar, BALLAR, strict=True):
+    for (matn, togri, *xatolar), harf, ball in zip(TESTLAR[test][fan, sinf], harflar, BALLAR, strict=True):
         variantlar = list(xatolar)
         r.shuffle(variantlar)
         variantlar.insert("ABCD".index(harf), togri)

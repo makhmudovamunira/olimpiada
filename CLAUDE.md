@@ -62,6 +62,9 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
 - 12 ta test: 2–4-sinf × matematika, ingliz tili (10 000), ona tili, tabiiy fan (7 000). 20 savol, 39 ball (7×1, 7×2, 6×3),
   deadline 2026-12-25 23:59. Savollar `core/monitoring_savollari.py`, migratsiya 0014 yaratadi.
 
+- (2026-12-18) Hamma monitoring testlari 10 000 so'm. 1-sinf uchun 1-test (matematika, ingliz, tabiiy; ona tili yo'q).
+  2-test hamma sinflar uchun (15 ta): 2026-12-26 00:00 ochiladi, 2026-12-31 23:59 yopiladi. Savollar `core/monitoring_savollari_2.py`,
+  migratsiya 0016. Ro'yxatdan o'tishda maktab/viloyat yo'q; telefon majburiy.
 - (2026-12-17) Chek yuborilgach oyna chiqadi («Birozdan keyin tekshiring»); test faqat admin tasdiqlagandan keyin ochiladi
   (foydalanuvchi qarori: AI chek tekshiruvi hozircha yo'q). Sertifikat/diplom yangi dizaynda (SVG, cqw o'lchamlar).
 

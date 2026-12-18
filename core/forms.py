@@ -20,20 +20,20 @@ LABELS = {
 }
 HELP = {
     "username": LOGIN_YORDAM,
-    "maktab": "Masalan: Toshkent shahar, 110-maktab",
+    "telefon": "Masalan: +998 90 123 45 67",
 }
 
 
 class OquvchiRoyxatForm(LoginTekshiruv, UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ("first_name", "last_name", "sinf", "maktab", "hudud", "telefon", "username")
+        fields = ("first_name", "last_name", "telefon", "sinf", "username")
         labels = LABELS
         help_texts = HELP
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for nom in ("first_name", "last_name", "sinf", "maktab"):
+        for nom in ("first_name", "last_name", "telefon", "sinf"):
             self.fields[nom].required = True
         self.fields["sinf"].choices = [("", "— Sinfni tanlang —")] + list(self.fields["sinf"].choices)[1:]
 
@@ -48,13 +48,13 @@ class OquvchiRoyxatForm(LoginTekshiruv, UserCreationForm):
 class OqituvchiRoyxatForm(LoginTekshiruv, UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = User
-        fields = ("first_name", "last_name", "fan", "maktab", "hudud", "telefon", "username")
+        fields = ("first_name", "last_name", "telefon", "fan", "username")
         labels = {**LABELS, "fan": "Qaysi fandan dars berasiz"}
         help_texts = {**HELP, "fan": "Masalan: Boshlang'ich ta'lim, Matematika"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for nom in ("first_name", "last_name", "maktab"):
+        for nom in ("first_name", "last_name", "telefon"):
             self.fields[nom].required = True
 
     def save(self, commit=True):

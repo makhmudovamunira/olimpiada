@@ -4,5 +4,6 @@
   <h3>{{ o.nomi }}</h3>
   <p>{{ o.tavsif|truncatewords:20 }}</p>
   <small>{% if o.sinf %}{{ o.get_sinf_display }}{% else %}1–4-sinflar{% endif %} · 📝 {{ o.savollar_soni }} ta savol · ⏱ {{ o.davomiyligi }} daqiqa{% if o.pullikmi %} · 💰 {{ o.narx_matn }} so'm{% endif %}</small>
+  {% if o.joriy_holat == "draft" and o.boshlanish %}<small class="karta-deadline">🔓 Ochiladi: {{ o.boshlanish|date:"d.m.Y H:i" }}</small>{% endif %}
   {% if o.deadline %}<small class="karta-deadline">📅 Deadline: {{ o.deadline|date:"d.m.Y H:i" }}</small>{% endif %}
 </a>
