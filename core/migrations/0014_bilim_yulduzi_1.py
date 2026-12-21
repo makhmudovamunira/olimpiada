@@ -18,6 +18,8 @@ def yarat(apps, schema_editor):
     Question = apps.get_model("core", "Question")
     for sinf in (2, 3, 4):
         for fan, (fan_nomi, narx) in FANLAR.items():
+            if (fan, sinf) not in SAVOLLAR:  # keyin qo'shilgan fanlar (informatika) 1-testda yo'q
+                continue
             nomi = test_nomi(fan, sinf)
             if Olympiad.objects.filter(nomi=nomi).exists():
                 continue
@@ -36,7 +38,7 @@ def yarat(apps, schema_editor):
 
 
 def ochir(apps, schema_editor):
-    nomlar = [test_nomi(fan, sinf) for fan, sinf in SAVOLLAR]
+    nomlar = [test_nomi(fan, sinf) for fan, sinf in SAVOLLAR if sinf > 1]
     apps.get_model("core", "Olympiad").objects.filter(nomi__in=nomlar).delete()
 
 

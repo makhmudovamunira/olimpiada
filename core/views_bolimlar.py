@@ -2,7 +2,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
-from django.db.models import Avg, Case, Count, Q, Sum, Value, When
+from django.db.models import Avg, Case, Count, F, Q, Sum, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_POST
@@ -127,7 +127,7 @@ def sertifikat(request, pk):
 def materiallar(request):
     tur = request.GET.get("tur", "")
     sinf = request.GET.get("sinf", "")
-    qs = Material.objects.filter(faol=True)
+    qs = Material.objects.filter(faol=True).order_by(F("sinf").asc(nulls_first=True), "fan", "-yaratilgan")
     if tur in Material.Tur.values:
         qs = qs.filter(tur=tur)
     if sinf.isdigit():
@@ -139,6 +139,8 @@ def materiallar(request):
 
 def material(request, pk):
     m = get_object_or_404(Material, pk=pk, faol=True)
+    if m.slaydmi:
+        return render(request, "core/slayd.html", {"m": m})
     return render(request, "core/material.html", {"m": m})
 
 

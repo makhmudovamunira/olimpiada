@@ -101,11 +101,15 @@ def _urinish(request, pk):
 
 @login_required
 def demo(request):
-    o = Olympiad.objects.filter(is_demo=True).first()
-    if not o:
+    """Har fandan bittadan bepul demo test — ro'yxatdan tanlanadi."""
+    demolar = list(Olympiad.objects.filter(is_demo=True).defer("rasm").annotate(savollar_soni=Count("savollar"))
+                   .order_by("pk"))
+    if not demolar:
         messages.info(request, "Demo test hali tayyorlanmagan.")
         return redirect("home")
-    return redirect("olimpiada", pk=o.pk)
+    if len(demolar) == 1:
+        return redirect("olimpiada", pk=demolar[0].pk)
+    return render(request, "core/demolar.html", {"demolar": demolar})
 
 
 @login_required

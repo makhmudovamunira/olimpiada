@@ -8,7 +8,9 @@
   {% if tolov and tolov.holat == 'kutilmoqda' %}
     <div class="xabar">⏳ Siz chek yuborgansiz, u tekshirilmoqda. Xato chek yuborgan bo'lsangiz, pastdan yangisini yuklang.</div>
   {% elif tolov and tolov.holat == 'rad' %}
-    <div class="xabar error">❌ Oldingi chekingiz rad etildi. To'lovni tekshirib, to'g'ri chekni yuboring.</div>
+    <div class="xabar error">❌ <b>Chekingiz noto'g'ri, admin uni rad etdi.</b>
+          <br>To'lovni tekshirib, to'g'ri chekni qaytadan yuboring.
+          <br>Tushunmovchilik bo'lsa, <a href="tel:{{ aloqa_tel_raqam }}">📞 {{ aloqa_telefon }}</a> raqamiga qo'ng'iroq qiling.</div>
   {% endif %}
 
   <div class="tolov-qadamlar">

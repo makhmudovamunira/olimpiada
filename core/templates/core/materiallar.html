@@ -23,7 +23,7 @@
         <span class="belgi holat-draft">{{ m.get_tur_display }}</span>
         <h3>{{ m.nomi }}</h3>
         {% if m.tavsif %}<p>{{ m.tavsif }}</p>{% endif %}
-        <small>{% if m.sinf %}{{ m.get_sinf_display }}{% else %}1–4-sinflar{% endif %}{% if m.fan %} · {{ m.fan }}{% endif %}{% if m.matn %} · 🖨 chop etishga tayyor{% endif %}</small>
+        <small>{% if m.sinf %}{{ m.get_sinf_display }}{% else %}1–4-sinflar{% endif %}{% if m.fan %} · {{ m.fan }}{% endif %}{% if m.slaydmi %} · 🖥 slayd{% elif m.matn %} · 🖨 chop etishga tayyor{% endif %}</small>
       </a>
     {% endfor %}
   </div>

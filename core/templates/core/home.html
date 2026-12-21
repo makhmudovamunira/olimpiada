@@ -4,7 +4,7 @@
   <h1>Boshlang'ich sinf o'quvchilari uchun onlayn olimpiada</h1>
   <p>Bilimingizni sinab ko'ring, savollarga javob bering va g'olib bo'ling! 🌟</p>
   <div class="tugmalar">
-    {% if demo %}<a class="tugma katta" href="{% url 'demo' %}">🎯 Demo testni ishlash</a>{% endif %}
+    {% if demo %}<a class="tugma katta" href="{% url 'demo' %}">🎯 Bepul demo testlar</a>{% endif %}
     {% if not user.is_authenticated %}
       <a class="tugma katta ikkinchi" href="{% url 'kirish' %}">Kirish / Ro'yxatdan o'tish</a>
     {% endif %}

@@ -7,6 +7,7 @@ Har testda: 1–7 oson (1 ball), 8–14 murakkabroq (2 ball), 15–20 mantiqiy (
 """
 import random
 
+from .demo_va_informatika import INFORMATIKA_2
 from .monitoring_savollari_2 import SAVOLLAR_1SINF, SAVOLLAR_2
 
 BALLAR = [1] * 7 + [2] * 7 + [3] * 6
@@ -17,6 +18,7 @@ FANLAR = {
     "ingliz": ("Ingliz tili", 10000),
     "ona_tili": ("Ona tili", 10000),
     "tabiiy": ("Tabiiy fan", 10000),
+    "informatika": ("Informatika", 10000),
 }
 
 SAVOLLAR = {
@@ -377,6 +379,7 @@ SAVOLLAR = {
 
 
 SAVOLLAR.update(SAVOLLAR_1SINF)
+SAVOLLAR_2.update(INFORMATIKA_2)
 TESTLAR = {1: SAVOLLAR, 2: SAVOLLAR_2}
 
 
@@ -394,6 +397,21 @@ def tayyor_savollar(fan, sinf, test=1):
     r.shuffle(harflar)
     natija = []
     for (matn, togri, *xatolar), harf, ball in zip(TESTLAR[test][fan, sinf], harflar, BALLAR, strict=True):
+        variantlar = list(xatolar)
+        r.shuffle(variantlar)
+        variantlar.insert("ABCD".index(harf), togri)
+        natija.append((matn, variantlar, harf, ball))
+    return natija
+
+
+def demo_savollar(fan):
+    """Demo test savollari: 10 ta, variantlari aralashtirilgan, to'g'ri javoblar A–D ga taqsimlangan."""
+    from .demo_va_informatika import DEMO_BALLAR, DEMOLAR
+    r = random.Random(f"demo-{fan}")
+    harflar = list("ABCD" * 3)[:len(DEMOLAR[fan])]
+    r.shuffle(harflar)
+    natija = []
+    for (matn, togri, *xatolar), harf, ball in zip(DEMOLAR[fan], harflar, DEMO_BALLAR, strict=True):
         variantlar = list(xatolar)
         r.shuffle(variantlar)
         variantlar.insert("ABCD".index(harf), togri)

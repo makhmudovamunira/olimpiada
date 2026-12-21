@@ -130,6 +130,11 @@ class Material(models.Model):
     def __str__(self):
         return self.nomi
 
+    @property
+    def slaydmi(self):
+        """Taqdimot matni <section class="slayd"> bo'laklaridan iborat bo'lsa — slayd ko'rinishida ochiladi."""
+        return self.tur == self.Tur.TAQDIMOT and 'class="slayd' in self.matn
+
     def html_matnmi(self):
         return "<" in self.matn and ">" in self.matn
 

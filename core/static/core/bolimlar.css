@@ -196,3 +196,52 @@
 .chek-oyna-belgi { font-size: 3rem; line-height: 1; }
 .chek-oyna h2 { margin: 12px 0 8px; }
 .chek-oyna .tugma { width: 100%; margin-top: 8px; }
+
+/* ---------- Slaydlar (taqdimot) ---------- */
+/* O'lchamlar cqw'da — telefon, kompyuter va to'liq ekranda bir xil ko'rinadi */
+.slayd-sahifa { padding: 12px; background: #e2e8f0; min-height: 100vh; }
+.slayd-panel { max-width: 1100px; margin: 0 auto 12px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; }
+.slayd-nom { flex: 1; text-align: center; min-width: 200px; }
+.slaydlar-quti { max-width: 1100px; margin: 0 auto; }
+.slaydlar-quti:fullscreen { max-width: none; background: #0f172a; display: flex; flex-direction: column; justify-content: center; padding: 2vh 2vw; }
+.slaydlar-quti:fullscreen .slaydlar { width: min(96vw, 160vh); margin: 0 auto; }
+.slaydlar-quti:fullscreen .slayd-boshqaruv { color: #fff; }
+.slaydlar { container-type: inline-size; cursor: pointer; user-select: none; }
+.slayd {
+  display: none; aspect-ratio: 16 / 9; overflow: hidden; position: relative; background: #fff; border-radius: 1.2cqw;
+  box-shadow: 0 6px 30px rgba(15, 23, 42, .18); padding: 4.5cqw 6cqw; font-size: 2.6cqw; line-height: 1.45; color: #1f2937;
+  border-top: 1.4cqw solid var(--asosiy);
+  -webkit-print-color-adjust: exact; print-color-adjust: exact;
+}
+.slayd.joriy { display: flex; flex-direction: column; }
+.slayd h2 { font-size: 4.2cqw; margin: 0 0 2.2cqw; color: #312e81; line-height: 1.2; }
+.slayd h2::after { content: ""; display: block; width: 9cqw; height: .5cqw; background: #f5b82e; border-radius: 1cqw; margin-top: 1.2cqw; }
+.slayd p { margin: 0 0 1.4cqw; }
+.slayd ul, .slayd ol { margin: 0 0 1.4cqw; padding-left: 4cqw; }
+.slayd li { margin-bottom: .9cqw; }
+.slayd b { color: #312e81; }
+.slayd .misol { background: #fef9e7; border-left: .8cqw solid #f5b82e; border-radius: .8cqw; padding: 1.6cqw 2.4cqw; margin-top: auto; }
+.slayd .misol::before { content: "✏️ Misol"; display: block; font-weight: 800; color: #b45309; font-size: 2.2cqw; margin-bottom: .6cqw; }
+.slayd .savol { background: #eef2ff; border-left: .8cqw solid var(--asosiy); border-radius: .8cqw; padding: 1.6cqw 2.4cqw; margin-top: auto; }
+.slayd .savol::before { content: "❓ O'ylab ko'ring"; display: block; font-weight: 800; color: var(--asosiy); font-size: 2.2cqw; margin-bottom: .6cqw; }
+.slayd .ikki { display: grid; grid-template-columns: 1fr 1fr; gap: 3cqw; }
+.slayd .katta { font-size: 5cqw; font-weight: 800; text-align: center; color: #312e81; margin: 1cqw 0; }
+.slayd table { border-collapse: collapse; font-size: 2.3cqw; }
+.slayd td, .slayd th { border: .15cqw solid #c7d2fe; padding: .6cqw 1.6cqw; text-align: center; }
+.slayd th { background: #eef2ff; }
+.slayd.muqova { justify-content: center; align-items: center; text-align: center; color: #fff; border: 0;
+  background: radial-gradient(circle at 50% 35%, #4338ca, #312e81 65%, #1e1b4b); }
+.slayd.muqova .belgi-katta { font-size: 9cqw; line-height: 1; }
+.slayd.muqova h1 { font-size: 6.4cqw; margin: 2cqw 0 1cqw; color: #fff; }
+.slayd.muqova p { font-size: 2.8cqw; color: #fde68a; margin: 0; }
+.slayd.muqova small { position: absolute; bottom: 3cqw; font-size: 2cqw; color: #c7d2fe; }
+.slayd-boshqaruv { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 14px 0; font-weight: 700; }
+.slayd-boshqaruv .tugma { min-width: 64px; }
+.slayd-boshqaruv .tugma:disabled { opacity: .35; cursor: default; }
+@media print {
+  .slayd-sahifa { padding: 0; background: #fff; }
+  .slaydlar-quti { max-width: none; }
+  .slaydlar { width: 297mm; }
+  .slayd { display: flex !important; flex-direction: column; width: 297mm; height: 209.8mm; aspect-ratio: auto;
+    border-radius: 0; box-shadow: none; page-break-after: always; break-after: page; }
+}

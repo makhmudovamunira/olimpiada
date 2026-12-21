@@ -106,7 +106,7 @@ class OlimpiadaTest(TestCase):
         for nom in ("materiallar", "videodarslar", "reyting", "tolov", "home"):
             self.assertEqual(self.client.get(reverse(nom)).status_code, 200, nom)
         self.assertContains(self.client.get(reverse("videodarslar")), "embed/dQw4w9WgXcQ")
-        m = Material.objects.get()  # migratsiyadagi namuna
+        m = Material.objects.exclude(tur="taqdimot").get()  # migratsiyadagi namuna
         r = self.client.get(reverse("material", args=[m.pk]))
         self.assertContains(r, "window.print()")
         self.assertContains(r, "<table>")
@@ -164,7 +164,7 @@ class OlimpiadaTest(TestCase):
         self.assertIsNotNone(Attempt.objects.get().yakunlangan)
 
     def test_demo_qayta_ishlash(self):
-        demo = Olympiad.objects.get(is_demo=True)  # migratsiyada yaratilgan
+        demo = Olympiad.objects.filter(is_demo=True).first()  # migratsiyada yaratilgan
         self.client.force_login(self.user)
         self.client.post(reverse("boshlash", args=[demo.pk]))
         self.client.post(reverse("yakunlash", args=[demo.pk]))
@@ -326,6 +326,16 @@ class TolovTest(TestCase):
                          {"action": "tasdiqlash", "_selected_action": [t.pk]})
         t.refresh_from_db()
         self.assertEqual((t.holat, t.tekshirgan), ("tasdiqlangan", "boss"))
+        # Rad etilsa — o'quvchiga xabar va telefon raqami ko'rinadi
+        t.holat = "rad"
+        t.save()
+        self.client.force_login(self.user)
+        r = self.client.get(reverse("olimpiada", args=[self.o.pk]))
+        self.assertContains(r, "Chekingiz noto")
+        self.assertContains(r, "+998 97 213 40 77")
+        t.holat = "tasdiqlangan"
+        t.save()
+        self.client.force_login(boss)
         self.client.force_login(self.user)
         self.client.post(reverse("boshlash", args=[self.o.pk]))
         self.assertEqual(Attempt.objects.count(), 1)
@@ -407,15 +417,16 @@ class MonitoringTest(TestCase):
 
     def test_savollar_togri_tuzilgan(self):
         testlar = Olympiad.objects.filter(monitoring=True)
-        # 1-test: 1-sinf 3 ta fan + 2–4-sinf 4 tadan; 2-test ham shuncha
+        # 1-test: 1-sinf 3 ta fan + 2–4-sinf 4 tadan; 2-test ham shuncha + 1–4-sinf informatika
         self.assertEqual(testlar.filter(nomi__contains="1-test").count(), 15)
-        self.assertEqual(testlar.filter(nomi__contains="2-test").count(), 15)
+        self.assertEqual(testlar.filter(nomi__contains="2-test").count(), 19)
+        self.assertEqual(testlar.filter(nomi__contains="Informatika").count(), 4)
         self.assertFalse(testlar.filter(sinf=1, nomi__contains="Ona tili").exists())
         # Savol takrorlanmaydi (matni bir xil bo'lsa ham, variantlari boshqa: «Eng katta sonni toping.»)
         barcha = [(s.matn, frozenset(m for _, m in s.variantlar()))
                   for s in Question.objects.filter(olympiad__monitoring=True)]
-        self.assertEqual(len(barcha), 600)
-        self.assertEqual(len(set(barcha)), 600, "Savollar takrorlanmasligi kerak")
+        self.assertEqual(len(barcha), 680)
+        self.assertEqual(len(set(barcha)), 680, "Savollar takrorlanmasligi kerak")
         for o in testlar:
             savollar = list(o.savollar.all())
             self.assertEqual((len(savollar), o.jami_ball()), (20, 39), o.nomi)
@@ -430,6 +441,27 @@ class MonitoringTest(TestCase):
                 self.assertEqual(len({m for _, m in s.variantlar()}), 4, s.matn)
             for harf in "ABCD":
                 self.assertEqual(sum(s.togri == harf for s in savollar), 5)
+
+    def test_demolar_va_slaydlar(self):
+        demolar = Olympiad.objects.filter(is_demo=True)
+        self.assertEqual(sorted(d.nomi for d in demolar), sorted(
+            f"Demo test: {f}" for f in ("Matematika", "Ona tili", "Ingliz tili", "Tabiiy fan", "Informatika")))
+        for d in demolar:
+            self.assertEqual(d.savollar.count(), 10)
+            self.assertFalse(d.pullikmi)
+        u = User.objects.create_user("demochi", password="x", first_name="D", sinf=2)
+        self.client.force_login(u)
+        r = self.client.get(reverse("demo"))
+        self.assertContains(r, "Demo test: Informatika")
+        # Slaydlar: 5 fan × 4 sinf, slayd ko'rinishida ochiladi
+        slaydlar = Material.objects.filter(tur="taqdimot")
+        self.assertEqual(slaydlar.count(), 20)
+        m = slaydlar.get(nomi="Matematika: 3-sinf mavzulari")
+        self.assertTrue(m.slaydmi)
+        r = self.client.get(reverse("material", args=[m.pk]))
+        self.assertContains(r, 'id="oldingi"')
+        self.assertContains(r, "Ko'paytirish jadvali")
+        self.assertContains(self.client.get(reverse("materiallar") + "?tur=taqdimot"), "🖥 slayd")
 
     def test_orin_va_darhol_sertifikat(self):
         o = Olympiad.objects.create(nomi="Monitoring", sinf=3, monitoring=True, elon_qilingan=True)

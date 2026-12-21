@@ -68,6 +68,12 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
 - (2026-12-17) Chek yuborilgach oyna chiqadi («Birozdan keyin tekshiring»); test faqat admin tasdiqlagandan keyin ochiladi
   (foydalanuvchi qarori: AI chek tekshiruvi hozircha yo'q). Sertifikat/diplom yangi dizaynda (SVG, cqw o'lchamlar).
 
+- (2026-12-21) Har fandan bepul demo test (5 ta: matematika, ona tili, ingliz, tabiiy, informatika; 10 savol, sinfsiz),
+  `/demo/` ro'yxat sahifasi. Informatika 2-testi 1–4-sinflar uchun (26–31-dekabr, 10 000). Materiallar → Taqdimotlar:
+  5 fan × 4 sinf slaydlar (1-yarim yil mavzulari), slayd ko'rish sahifasi (`slayd.html`, Material.slaydmi).
+  Ma'lumotlar: `core/demo_va_informatika.py`, `core/slaydlar.py`, migratsiya 0017.
+- (2026-12-21) Chek rad etilsa sahifada «Chekingiz noto'g'ri… 📞 +998 97 213 40 77» xabari; telefon `ALOQA_TELEFON` (env), footer'da ham.
+
 ## Keyinroq qilinadi
 - Parolni SMS orqali tiklash (foydalanuvchi so'radi; SMS provayder shartnomasi kerak, telefon hozir ixtiyoriy maydon)
 - Click, Payme orqali avtomatik to'lov va elektron chek (YaTT/MChJ shartnomasi kerak)

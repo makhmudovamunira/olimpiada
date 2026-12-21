@@ -31,7 +31,9 @@
         <br><a href="{% url 'olimpiada_tolov' o.pk %}">Chekni qaytadan yuborish</a></div>
     {% else %}
       {% if tolov and tolov.holat == 'rad' %}
-        <div class="xabar error">❌ Chekingiz rad etildi. To'lovni tekshirib, chekni qaytadan yuboring.</div>
+        <div class="xabar error">❌ <b>Chekingiz noto'g'ri, admin uni rad etdi.</b>
+          <br>To'lovni tekshirib, to'g'ri chekni qaytadan yuboring.
+          <br>Tushunmovchilik bo'lsa, <a href="tel:{{ aloqa_tel_raqam }}">📞 {{ aloqa_telefon }}</a> raqamiga qo'ng'iroq qiling.</div>
       {% endif %}
       <p>{{ o.tur_nomi|capfirst }}da qatnashish uchun <b>{{ o.narx_matn }} so'm</b> to'lov qiling.</p>
       <a class="tugma katta" href="{% url 'olimpiada_tolov' o.pk %}">💳 To'lov qilish</a>

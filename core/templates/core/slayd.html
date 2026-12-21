@@ -1,0 +1,65 @@
+{% load static %}<!doctype html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ m.nomi }} — Yosh bilimdonlar MEGM</title>
+  <link rel="stylesheet" href="{% static 'core/style.css' %}">
+  <link rel="stylesheet" href="{% static 'core/bolimlar.css' %}">
+  <style>@page { size: A4 landscape; margin: 0; }</style>
+</head>
+<body class="slayd-sahifa">
+  <div class="slayd-panel ekranda">
+    <a class="orqaga" href="{% url 'materiallar' %}?tur=taqdimot">← Taqdimotlar</a>
+    <b class="slayd-nom">{{ m.nomi }}</b>
+    <div class="tugmalar chap">
+      <button class="tugma ikkinchi kichik" type="button" id="toliq">⛶ To'liq ekran</button>
+      <button class="tugma ikkinchi kichik" type="button" onclick="window.print()">🖨 Chop etish</button>
+    </div>
+  </div>
+  <div class="slaydlar-quti" id="quti">
+    <div class="slaydlar" id="slaydlar">{{ m.matn|safe }}</div>
+    <div class="slayd-boshqaruv ekranda">
+      <button type="button" class="tugma" id="oldingi" aria-label="Oldingi slayd">◀</button>
+      <span id="hisob"></span>
+      <button type="button" class="tugma" id="keyingi" aria-label="Keyingi slayd">▶</button>
+    </div>
+  </div>
+  <script>
+    const slaydlar = [...document.querySelectorAll("#slaydlar .slayd")];
+    let i = 0;
+    function korsat(n) {
+      i = Math.max(0, Math.min(slaydlar.length - 1, n));
+      slaydlar.forEach((s, k) => s.classList.toggle("joriy", k === i));
+      document.getElementById("hisob").textContent = (i + 1) + " / " + slaydlar.length;
+      document.getElementById("oldingi").disabled = i === 0;
+      document.getElementById("keyingi").disabled = i === slaydlar.length - 1;
+    }
+    document.getElementById("oldingi").onclick = () => korsat(i - 1);
+    document.getElementById("keyingi").onclick = () => korsat(i + 1);
+    document.addEventListener("keydown", e => {
+      if (["ArrowRight", "PageDown", " "].includes(e.key)) { e.preventDefault(); korsat(i + 1); }
+      if (["ArrowLeft", "PageUp"].includes(e.key)) { e.preventDefault(); korsat(i - 1); }
+    });
+    // Telefonda barmoq bilan surish
+    let x0 = null;
+    const quti = document.getElementById("slaydlar");
+    quti.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, {passive: true});
+    quti.addEventListener("touchend", e => {
+      if (x0 === null) return;
+      const dx = e.changedTouches[0].clientX - x0;
+      if (Math.abs(dx) > 40) korsat(i + (dx < 0 ? 1 : -1));
+      x0 = null;
+    });
+    quti.addEventListener("click", e => {
+      const r = quti.getBoundingClientRect();
+      korsat(i + (e.clientX - r.left > r.width / 3 ? 1 : -1));
+    });
+    document.getElementById("toliq").onclick = () => {
+      const q = document.getElementById("quti");
+      document.fullscreenElement ? document.exitFullscreen() : q.requestFullscreen && q.requestFullscreen();
+    };
+    korsat(0);
+  </script>
+</body>
+</html>

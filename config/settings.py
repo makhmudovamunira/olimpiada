@@ -57,6 +57,7 @@ TEMPLATES = [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
                 "django.contrib.messages.context_processors.messages",
+                "core.context.aloqa",
             ],
         },
     },
@@ -106,6 +107,8 @@ if not DEBUG:
 
 # --- Qo'lda to'lov va Telegram bot ---
 # O'quvchi pulni shu kartaga o'tkazadi (to'lov sahifasida ko'rsatiladi).
+# Tushunmovchiliklar uchun telefon (saytda ko'rsatiladi)
+ALOQA_TELEFON = os.environ.get("ALOQA_TELEFON", "+998 97 213 40 77")
 TOLOV_KARTA = os.environ.get("TOLOV_KARTA", "5614 6889 0618 4139")
 TOLOV_KARTA_EGASI = os.environ.get("TOLOV_KARTA_EGASI", "")
 # @BotFather bergan token va cheklar keladigan chat ID (Render → Environment'da kiritiladi).

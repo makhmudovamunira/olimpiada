@@ -1,0 +1,7 @@
+{% extends "core/base.html" %}
+{% block title %}Demo testlar — Yosh bilimdonlar MEGM{% endblock %}
+{% block content %}
+<h1>🎯 Bepul demo testlar</h1>
+<p>Har fandan bittadan sinov testi. Savollar qanday bo'lishini ko'ring — xohlagancha qayta ishlash mumkin, to'lov kerak emas.</p>
+<div class="kartalar">{% for o in demolar %}{% include "core/_karta.html" %}{% endfor %}</div>
+{% endblock %}
