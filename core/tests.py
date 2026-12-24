@@ -294,7 +294,7 @@ class TolovTest(TestCase):
         self.assertNotContains(r, "Testni boshlash")
         r = self.client.post(reverse("boshlash", args=[self.o.pk]))
         self.assertRedirects(r, reverse("olimpiada_tolov", args=[self.o.pk]))
-        self.assertContains(self.client.get(r.url), "5614 6889 0618 4139")
+        self.assertContains(self.client.get(r.url), "5614 6889 8947 7012")
         self.assertEqual(Attempt.objects.count(), 0)
 
     def test_chek_va_admin_tasdiqlashi(self):
