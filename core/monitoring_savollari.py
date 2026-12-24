@@ -8,7 +8,9 @@ Har testda: 1–7 oson (1 ball), 8–14 murakkabroq (2 ball), 15–20 mantiqiy (
 import random
 
 from .demo_va_informatika import INFORMATIKA_2
+from .informatika_1 import INFORMATIKA_1
 from .monitoring_savollari_2 import SAVOLLAR_1SINF, SAVOLLAR_2
+from .rus_tili import RUS_TILI
 
 BALLAR = [1] * 7 + [2] * 7 + [3] * 6
 
@@ -19,6 +21,7 @@ FANLAR = {
     "ona_tili": ("Ona tili", 10000),
     "tabiiy": ("Tabiiy fan", 10000),
     "informatika": ("Informatika", 10000),
+    "rus": ("Rus tili", 10000),
 }
 
 SAVOLLAR = {
@@ -382,6 +385,14 @@ SAVOLLAR.update(SAVOLLAR_1SINF)
 SAVOLLAR_2.update(INFORMATIKA_2)
 TESTLAR = {1: SAVOLLAR, 2: SAVOLLAR_2}
 
+# 0018-migratsiyada qo'shilgan testlar. TESTLAR'ga qo'shilmaydi: aks holda toza bazada eski migratsiyalar
+# (0014, 0016) ularni boshqa muddat bilan yaratib qo'yadi.
+QOSHIMCHA = {
+    1: {**{("rus", s): RUS_TILI[s, 1] for s in (1, 2, 3, 4)},
+        **{("informatika", s): INFORMATIKA_1[s] for s in (1, 2, 3, 4)}},
+    2: {("rus", s): RUS_TILI[s, 2] for s in (1, 2, 3, 4)},
+}
+
 
 def test_nomi(fan, sinf, test=1):
     return f"Yosh bilimdonlar MEGM – {test}-test: {FANLAR[fan][0]} ({sinf}-sinf)"
@@ -396,7 +407,8 @@ def tayyor_savollar(fan, sinf, test=1):
     harflar = list("ABCD" * 5)
     r.shuffle(harflar)
     natija = []
-    for (matn, togri, *xatolar), harf, ball in zip(TESTLAR[test][fan, sinf], harflar, BALLAR, strict=True):
+    savollar = TESTLAR[test].get((fan, sinf)) or QOSHIMCHA[test][fan, sinf]
+    for (matn, togri, *xatolar), harf, ball in zip(savollar, harflar, BALLAR, strict=True):
         variantlar = list(xatolar)
         r.shuffle(variantlar)
         variantlar.insert("ABCD".index(harf), togri)

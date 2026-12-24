@@ -417,22 +417,27 @@ class MonitoringTest(TestCase):
 
     def test_savollar_togri_tuzilgan(self):
         testlar = Olympiad.objects.filter(monitoring=True)
-        # 1-test: 1-sinf 3 ta fan + 2–4-sinf 4 tadan; 2-test ham shuncha + 1–4-sinf informatika
-        self.assertEqual(testlar.filter(nomi__contains="1-test").count(), 15)
-        self.assertEqual(testlar.filter(nomi__contains="2-test").count(), 19)
-        self.assertEqual(testlar.filter(nomi__contains="Informatika").count(), 4)
+        # 1-test: 1-sinf 3 ta fan + 2–4-sinf 4 tadan; 2-test ham shuncha + 1–4-sinf informatika;
+        # keyin qo'shilgan: rus tili 1- va 2-test, informatika 1-test (har biri 1–4-sinf)
+        self.assertEqual(testlar.filter(nomi__contains="1-test").count(), 23)
+        self.assertEqual(testlar.filter(nomi__contains="2-test").count(), 23)
+        self.assertEqual(testlar.filter(nomi__contains="Informatika").count(), 8)
+        self.assertEqual(testlar.filter(nomi__contains="Rus tili").count(), 8)
         self.assertFalse(testlar.filter(sinf=1, nomi__contains="Ona tili").exists())
         # Savol takrorlanmaydi (matni bir xil bo'lsa ham, variantlari boshqa: «Eng katta sonni toping.»)
         barcha = [(s.matn, frozenset(m for _, m in s.variantlar()))
                   for s in Question.objects.filter(olympiad__monitoring=True)]
-        self.assertEqual(len(barcha), 680)
-        self.assertEqual(len(set(barcha)), 680, "Savollar takrorlanmasligi kerak")
+        self.assertEqual(len(barcha), 920)
+        self.assertEqual(len(set(barcha)), 920, "Savollar takrorlanmasligi kerak")
         for o in testlar:
             savollar = list(o.savollar.all())
             self.assertEqual((len(savollar), o.jami_ball()), (20, 39), o.nomi)
             self.assertEqual(o.narx, 10000)
             if "2-test" in o.nomi:
                 self.assertEqual(timezone.localtime(o.boshlanish).strftime("%d.%m.%Y %H:%M"), "26.12.2026 00:00")
+                self.assertEqual(timezone.localtime(o.deadline).strftime("%d.%m.%Y %H:%M"), "31.12.2026 23:59")
+            elif "Rus tili" in o.nomi or "Informatika" in o.nomi:
+                self.assertEqual(timezone.localtime(o.boshlanish).strftime("%d.%m.%Y %H:%M"), "24.12.2026 00:00")
                 self.assertEqual(timezone.localtime(o.deadline).strftime("%d.%m.%Y %H:%M"), "31.12.2026 23:59")
             else:
                 self.assertEqual(timezone.localtime(o.deadline).strftime("%d.%m.%Y %H:%M"), "25.12.2026 23:59")

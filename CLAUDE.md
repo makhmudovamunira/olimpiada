@@ -73,6 +73,9 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
   5 fan × 4 sinf slaydlar (1-yarim yil mavzulari), slayd ko'rish sahifasi (`slayd.html`, Material.slaydmi).
   Ma'lumotlar: `core/demo_va_informatika.py`, `core/slaydlar.py`, migratsiya 0017.
 - (2026-12-21) Chek rad etilsa sahifada «Chekingiz noto'g'ri… 📞 +998 97 213 40 77» xabari; telefon `ALOQA_TELEFON` (env), footer'da ham.
+- (2026-12-24) Rus tili 1–4-sinf, 2 tadan test (`core/rus_tili.py`) va informatika 1-testi (`core/informatika_1.py`), migratsiya 0018,
+  10 000 so'mdan. 1-testlar 24–31-dekabr, rus tili 2-testi 26–31-dekabr. Bular `QOSHIMCHA` lug'atida (TESTLAR'da emas).
+  Rus tili PDF'lari `savollar/` papkasida. Foydalanuvchi talabi: savollar takrorlanmasin.
 
 ## Keyinroq qilinadi
 - Parolni SMS orqali tiklash (foydalanuvchi so'radi; SMS provayder shartnomasi kerak, telefon hozir ixtiyoriy maydon)
