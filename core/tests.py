@@ -447,6 +447,35 @@ class MonitoringTest(TestCase):
             for harf in "ABCD":
                 self.assertEqual(sum(s.togri == harf for s in savollar), 5)
 
+    def test_sinf_boyicha_korinishi(self):
+        def korinadi(url=reverse("home")):
+            r = self.client.get(url)
+            return r, [o.sinf for o in r.context["monitoring"]]
+
+        # O'quvchi faqat o'z sinfini ko'radi, ?sinf= bilan ham aylanib o'tolmaydi; tugmalar yo'q
+        uch = User.objects.create_user("uchinchi", password="x", sinf=3)
+        self.client.force_login(uch)
+        for url in (reverse("home"), reverse("home") + "?sinf=4"):
+            r, sinflar = korinadi(url)
+            self.assertEqual(set(sinflar), {3})
+            self.assertNotContains(r, 'id="testlar"')
+        # Boshqa sinf testi havola orqali ham ochilmaydi, o'zinikisi ochiladi
+        for sinf, kod in ((4, 302), (3, 200)):
+            o = Olympiad.objects.filter(monitoring=True, sinf=sinf).first()
+            self.assertEqual(self.client.get(reverse("olimpiada", args=[o.pk])).status_code, kod)
+
+        # O'qituvchi: hammasi 1→4 tartibda, tugma bilan bitta sinf; noto'g'ri qiymat — hammasi
+        self.client.force_login(User.objects.create_user("ustoz1", password="x", rol="oqituvchi"))
+        r, sinflar = korinadi()
+        self.assertContains(r, 'id="testlar"')
+        self.assertEqual((len(sinflar), sinflar), (46, sorted(sinflar)))
+        birinchi = [o.nomi for o in r.context["monitoring"] if o.sinf == 1]
+        self.assertEqual(["2-test" in n for n in birinchi], [False] * 5 + [True] * 5)
+        self.assertEqual(set(korinadi("/?sinf=2")[1]), {2})
+        self.assertEqual(len(korinadi("/?sinf=abc")[1]), 46)
+        o = Olympiad.objects.filter(monitoring=True, sinf=4).first()
+        self.assertEqual(self.client.get(reverse("olimpiada", args=[o.pk])).status_code, 200)
+
     def test_demolar_va_slaydlar(self):
         demolar = Olympiad.objects.filter(is_demo=True)
         self.assertEqual(sorted(d.nomi for d in demolar), sorted(

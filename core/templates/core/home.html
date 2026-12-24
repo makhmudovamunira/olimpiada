@@ -19,11 +19,20 @@
   <a href="{% url 'kabinet' %}" class="bolim"><span>👤</span>Shaxsiy kabinet<small>Natijalar, sertifikatlar</small></a>
 </div>
 
+{% if sinflar %}
+<div class="tablar" id="testlar" aria-label="Sinfni tanlang">
+  <a class="tab {% if not sinf %}faol{% endif %}" href="?#testlar">Hammasi</a>
+  {% for k, nom in sinflar %}
+    <a class="tab {% if sinf == k %}faol{% endif %}" href="?sinf={{ k }}#testlar">{{ nom }}</a>
+  {% endfor %}
+</div>
+{% endif %}
+
 {% if monitoring %}
   <h2>⭐ Yosh bilimdonlar MEGM — 1-yarim yillik monitoring testlari</h2>
-  {% regroup monitoring by get_sinf_display as sinflar %}
-  {% for s in sinflar %}
-    <h3>{{ s.grouper }}</h3>
+  {% regroup monitoring by get_sinf_display as guruhlar %}
+  {% for s in guruhlar %}
+    <h3>{{ s.grouper|default:"Barcha sinflar uchun" }}</h3>
     <div class="kartalar">{% for o in s.list %}{% include "core/_karta.html" %}{% endfor %}</div>
   {% endfor %}
 {% endif %}

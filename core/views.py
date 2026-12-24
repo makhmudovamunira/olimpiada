@@ -5,7 +5,7 @@ from django.contrib import messages
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import AuthenticationForm
-from django.db.models import Count
+from django.db.models import Count, Q
 from django.http import Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -13,7 +13,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .forms import OqituvchiRoyxatForm, OquvchiRoyxatForm
-from .models import Answer, Attempt, Olympiad, Question, Tolov
+from .models import SINFLAR, Answer, Attempt, Olympiad, Question, Tolov, User
 
 # Vaqt tugaganidan keyin ham oxirgi javoblarni qabul qilish uchun kichik muhlat (internet sekin bo'lsa).
 MUHLAT = timedelta(seconds=30)
@@ -23,11 +23,18 @@ def home(request):
     olimpiadalar = Olympiad.objects.filter(is_demo=False, elon_qilingan=True).defer("rasm") \
         .annotate(savollar_soni=Count("savollar"))
     demo = Olympiad.objects.filter(is_demo=True).first()
-    # O'quvchining o'z sinfi testlari birinchi turadi
-    sinf = getattr(request.user, "sinf", None)
-    monitoring = sorted(olimpiadalar.filter(monitoring=True), key=lambda o: (o.sinf != sinf, o.sinf or 0, o.pk))
+    # O'quvchi faqat o'z sinfi testlarini ko'radi; mehmon, o'qituvchi va adminlar sinfni tugmadan tanlaydi (?sinf=3)
+    u = request.user
+    oz_sinfi = u.sinf if u.is_authenticated and u.rol == User.Rol.OQUVCHI and not u.is_staff else None
+    sinf = oz_sinfi or next((k for k, _ in SINFLAR if str(k) == request.GET.get("sinf")), None)
+    if sinf:
+        olimpiadalar = olimpiadalar.filter(Q(sinf=sinf) | Q(sinf__isnull=True))
+    # Tartib: 1-sinf, 2-sinf, ... (sinfsizlar oxirida); sinf ichida nomi bo'yicha — avval 1-testlar, keyin 2-testlar
+    olimpiadalar = sorted(olimpiadalar, key=lambda o: (o.sinf or 99, o.nomi))
     return render(request, "core/home.html", {
-        "olimpiadalar": olimpiadalar.filter(monitoring=False), "monitoring": monitoring, "demo": demo,
+        "olimpiadalar": [o for o in olimpiadalar if not o.monitoring],
+        "monitoring": [o for o in olimpiadalar if o.monitoring],
+        "demo": demo, "sinf": sinf, "sinflar": [] if oz_sinfi else SINFLAR,
     })
 
 
@@ -121,6 +128,10 @@ def olimpiada(request, pk):
     holat_ = o.joriy_holat
     qolgan = o.deadlinegacha_daqiqa
     tolov = Tolov.objects.filter(user=request.user, olympiad=o).defer("chek").first() if o.pullikmi else None
+    # Boshqa sinf testi havola orqali ham ochilmaydi (oldin ishlagan yoki to'lagan bo'lsa — ochiladi)
+    if request.user.rol == User.Rol.OQUVCHI and not o.sinfi_mosmi(request.user) and not urinish and not tolov:
+        messages.error(request, f"Bu {o.tur_nomi} faqat {o.get_sinf_display()} o'quvchilari uchun.")
+        return redirect("home")
     chek_yuborildi = request.session.get("chek_yuborildi") == o.pk
     if chek_yuborildi:
         del request.session["chek_yuborildi"]
@@ -180,7 +191,7 @@ def boshlash(request, pk):
     if not o.savollar.exists():
         messages.error(request, "Bu testda hali savollar yo'q.")
         return redirect("olimpiada", pk=pk)
-    if o.sinf and request.user.sinf != o.sinf and not request.user.is_staff:
+    if not o.sinfi_mosmi(request.user):
         messages.error(request, f"Bu {o.tur_nomi} faqat {o.get_sinf_display()} o'quvchilari uchun.")
         return redirect("olimpiada", pk=pk)
     if not urinish and not o.tolov_qilganmi(request.user):

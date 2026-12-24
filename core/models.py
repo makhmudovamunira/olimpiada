@@ -300,6 +300,10 @@ class Olympiad(models.Model):
     def narx_matn(self):
         return f"{self.narx:,}".replace(",", " ")
 
+    def sinfi_mosmi(self, user):
+        """Shu sinf o'quvchisi qatnasha oladimi (sinfsiz olimpiada — hammaga, adminlarga cheklov yo'q)."""
+        return not self.sinf or user.is_staff or user.sinf == self.sinf
+
     def tolov_qilganmi(self, user):
         if not self.pullikmi or user.is_staff:
             return True
