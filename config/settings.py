@@ -69,6 +69,8 @@ DATABASES = {
     "default": dj_database_url.config(
         default=f"sqlite:///{BASE_DIR / 'db.sqlite3'}",
         conn_max_age=600,
+        # Neon 5 daqiqa bo'sh tursa ulanishni uzadi — har so'rovda ulanish tirikligi tekshiriladi (aks holda 500 xato).
+        conn_health_checks=True,
     )
 }
 
