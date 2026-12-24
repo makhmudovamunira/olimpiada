@@ -77,6 +77,9 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
   10 000 so'mdan. 1-testlar 24–31-dekabr, rus tili 2-testi 26–31-dekabr. Bular `QOSHIMCHA` lug'atida (TESTLAR'da emas).
   Rus tili PDF'lari `savollar/` papkasida. Foydalanuvchi talabi: savollar takrorlanmasin.
 
+- (2026-12-24) Render pullik tarifga o'tkaziladi ($7/oy, `0.5c-512mb`, uxlamaydi) — tarifni foydalanuvchi panelda tanlaydi,
+  shuning uchun `render.yaml` da `plan` yozilmaydi. AI chek tekshiruvi kerak emas (foydalanuvchi qarori).
+
 ## Keyinroq qilinadi
 - Parolni SMS orqali tiklash (foydalanuvchi so'radi; SMS provayder shartnomasi kerak, telefon hozir ixtiyoriy maydon)
 - Click, Payme orqali avtomatik to'lov va elektron chek (YaTT/MChJ shartnomasi kerak)

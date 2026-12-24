@@ -2,7 +2,7 @@ services:
   - type: web
     name: olimpiada
     runtime: python
-    plan: free
+    # plan yozilmagan: tarif Render panelida (Compute) tanlanadi va saqlanib qoladi
     region: frankfurt
     buildCommand: bash build.sh
     startCommand: gunicorn config.wsgi:application
