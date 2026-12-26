@@ -5,6 +5,7 @@ from django.contrib.auth.models import AbstractUser
 from django.core.validators import MinLengthValidator, RegexValidator
 from django.db import models, transaction
 from django.utils import timezone
+from django.utils.functional import cached_property
 
 SINFLAR = [(i, f"{i}-sinf") for i in range(1, 5)]
 VARIANTLAR = [("A", "A"), ("B", "B"), ("C", "C"), ("D", "D")]
@@ -223,6 +224,8 @@ class Olympiad(models.Model):
                   "baliga qarab sertifikat oladi. Diplom berilmaydi, umumiy reytingga qo'shilmaydi.",
     )
     yaratilgan = models.DateTimeField("Yaratilgan", auto_now_add=True)
+    # Qaysi deadline bo'yicha diplomlar e'lon qilingan (deadline uzaytirilsa, tugagach qaytadan e'lon qilinadi)
+    diplom_deadline = models.DateTimeField(null=True, blank=True, editable=False)
 
     class Meta:
         verbose_name = "Olimpiada"
@@ -286,6 +289,32 @@ class Olympiad(models.Model):
         for u in self.urinishlar.filter(yakunlangan__isnull=True).select_related("olympiad"):
             if u.vaqt_tugadimi:
                 u.yakunlash()
+
+    @classmethod
+    def diplomlarni_elon_qilish(cls):
+        """Deadline'i tugagan monitoring testlarining diplom egalariga bildirishnoma yuboradi (har testga bir marta).
+
+        Alohida jadval (cron) yo'q: kabinet, bosh sahifa, natija va sertifikat ochilganda chaqiriladi.
+        """
+        # Vaqt tugaganda avtomatik yuborilgan oxirgi formalar ham ulgurishi uchun 1 daqiqa kutamiz
+        kutayotganlar = cls.objects.filter(monitoring=True, deadline__lte=timezone.now() - timedelta(minutes=1)) \
+            .filter(models.Q(diplom_deadline__isnull=True) | ~models.Q(diplom_deadline=models.F("deadline")))
+        for o in kutayotganlar.defer("rasm"):
+            with transaction.atomic():
+                # Ikki so'rov bir vaqtda kelsa, faqat bittasi e'lon qiladi
+                if not cls.objects.filter(pk=o.pk).filter(
+                    models.Q(diplom_deadline__isnull=True) | ~models.Q(diplom_deadline=o.deadline)
+                ).update(diplom_deadline=o.deadline):
+                    continue
+                o.vaqti_tugaganlarni_yakunlash()
+                Bildirishnoma.objects.filter(urinish__olympiad=o).delete()
+                urinishlar = o.urinishlar.filter(yakunlangan__isnull=False).select_related("user", "olympiad")
+                Bildirishnoma.objects.bulk_create([
+                    Bildirishnoma(user=a.user, urinish=a, matn=(
+                        f"Tabriklaymiz! Siz «{o.nomi}» testida {a.ball} ball to'plab, "
+                        f"{a.diplom_darajasi}-darajali diplom bilan taqdirlandingiz."))
+                    for a in urinishlar if a.diplom_darajasi
+                ])
 
     @property
     def tur_nomi(self):
@@ -395,7 +424,23 @@ class Attempt(models.Model):
 
     @property
     def diplommi(self):
-        return not self.olympiad.monitoring and self.sertifikat_bormi and self.ball > 0 and self.orin <= 3
+        if self.olympiad.monitoring:
+            return self.diplom_darajasi is not None
+        return self.sertifikat_bormi and self.ball > 0 and self.orin <= 3
+
+    @cached_property
+    def diplom_darajasi(self):
+        """Monitoring testida deadline'dan keyin: eng yuqori ball — 1, undan keyingi ball — 2, keyingisi — 3-daraja.
+        Bir xil ball olganlarning hammasi bir xil darajali diplom oladi."""
+        if not (self.olympiad.monitoring and self.sertifikat_bormi and self.ball > 0
+                and self.olympiad.joriy_holat == Olympiad.Holat.TUGAGAN
+                and self.user.rol == User.Rol.OQUVCHI and not self.user.is_staff):
+            return None
+        yuqori_ballar = Attempt.objects.filter(
+            olympiad_id=self.olympiad_id, yakunlangan__isnull=False, ball__gt=self.ball,
+            user__rol=User.Rol.OQUVCHI, user__is_staff=False,
+        ).order_by().values("ball").distinct().count()
+        return yuqori_ballar + 1 if yuqori_ballar < 3 else None
 
     @property
     def daraja(self):
@@ -436,6 +481,23 @@ class Attempt(models.Model):
             urinish.ball, urinish.togri_soni, urinish.yakunlangan = ball, togri, timezone.now()
             urinish.save(update_fields=["ball", "togri_soni", "yakunlangan"])
         self.refresh_from_db()
+
+
+class Bildirishnoma(models.Model):
+    """O'quvchining kabinetida ko'rinadigan xabar (hozircha faqat diplom haqida)."""
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="bildirishnomalar", verbose_name="Kimga")
+    urinish = models.ForeignKey(Attempt, on_delete=models.CASCADE, null=True, blank=True, related_name="bildirishnomalar", verbose_name="Natija")
+    matn = models.CharField("Matn", max_length=500)
+    oqilgan = models.BooleanField("O'qilgan", default=False)
+    yaratilgan = models.DateTimeField("Yuborilgan", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "Bildirishnoma"
+        verbose_name_plural = "Bildirishnomalar"
+        ordering = ["-yaratilgan", "-id"]
+
+    def __str__(self):
+        return self.matn[:60]
 
 
 class Answer(models.Model):

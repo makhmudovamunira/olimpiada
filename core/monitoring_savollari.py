@@ -3,7 +3,7 @@
 SAVOLLAR — 1-test (2–4-sinflar shu yerda, 1-sinf monitoring_savollari_2.py da), SAVOLLAR_2 — 2-test.
 
 Har bir savol: (matn, TO'G'RI javob, xato, xato, xato). Variantlar bazaga yozishda aralashtiriladi.
-Har testda: 1–7 oson (1 ball), 8–14 murakkabroq (2 ball), 15–20 mantiqiy (3 ball) — jami 39 ball.
+Har testda: 1–7 oson, 8–14 murakkabroq, 15–20 mantiqiy; har savol 5 ball — jami 100 ball.
 """
 import random
 
@@ -12,7 +12,7 @@ from .informatika_1 import INFORMATIKA_1
 from .monitoring_savollari_2 import SAVOLLAR_1SINF, SAVOLLAR_2
 from .rus_tili import RUS_TILI
 
-BALLAR = [1] * 7 + [2] * 7 + [3] * 6
+BALLAR = [5] * 20  # har savol 5 ball — jami 100 (2026-12-26 gacha 1/2/3 ball, jami 39 edi)
 
 # kalit: (nomi, narxi)
 FANLAR = {

@@ -20,6 +20,7 @@ MUHLAT = timedelta(seconds=30)
 
 
 def home(request):
+    Olympiad.diplomlarni_elon_qilish()
     olimpiadalar = Olympiad.objects.filter(is_demo=False, elon_qilingan=True).defer("rasm") \
         .annotate(savollar_soni=Count("savollar"))
     demo = Olympiad.objects.filter(is_demo=True).first()
@@ -271,6 +272,7 @@ def yakunlash(request, pk):
 
 @login_required
 def natija(request, pk):
+    Olympiad.diplomlarni_elon_qilish()
     urinish = _urinish(request, pk)
     if not urinish:
         return redirect("olimpiada", pk=pk)

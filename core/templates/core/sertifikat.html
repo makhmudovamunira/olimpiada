@@ -46,16 +46,17 @@
     <div class="sert-ichki">
       <div class="sert-logo">{% if a.olympiad.monitoring %}⭐ Yosh bilimdonlar MEGM{% else %}🏆 Yosh bilimdonlar MEGM{% endif %}</div>
       <div class="sert-tur">{% if a.diplommi %}DIPLOM{% else %}SERTIFIKAT{% endif %}</div>
-      <div class="sert-bezak"><i></i>★<i></i></div>
+      <div class="sert-bezak"><i></i>{% if a.diplom_darajasi %}<b class="sert-daraja">{{ a.diplom_darajasi }}-darajali</b>{% else %}★{% endif %}<i></i></div>
       <p class="sert-kichik">Ushbu {% if a.diplommi %}diplom{% else %}sertifikat{% endif %}</p>
-      <div class="sert-ism">{{ a.user.get_full_name }}</div>
+      <div class="sert-ism{% if a.user.get_full_name|length > 26 %} uzun{% endif %}">{{ a.user.get_full_name }}</div>
       <p class="sert-kichik">{{ a.user.maktab }}{% if a.user.sinf %}{% if a.user.maktab %}, {% endif %}{{ a.user.get_sinf_display }}{% endif %} o'quvchisiga</p>
       <p class="sert-asosiy">
         {% if a.olympiad.monitoring %}
-        «{{ a.olympiad.nomi }}» monitoring testida
-        {% if a.daraja %}<b>«{{ a.daraja }}»</b> natija ko'rsatgani{% else %}ishtirok etgani{% endif %} uchun berildi.
+        «{{ a.olympiad.nomi }}» monitoring testida {{ jami }} balldan
+        {% if a.diplommi or not a.daraja %}<b>{{ a.ball }} ball</b> to'plagani uchun berildi.
+        {% else %}<b>{{ a.ball }} ball</b> to'plab, <b>«{{ a.daraja }}»</b> natija ko'rsatgani uchun berildi.{% endif %}
         {% else %}
-        «{{ a.olympiad.nomi }}» olimpiadasida
+        «{{ a.olympiad.nomi }}» olimpiadasida {{ jami }} balldan <b>{{ a.ball }} ball</b> to'plab,
         {% if a.diplommi %}<b>{{ a.orin }}-o'rinni</b> egallagani{% else %}faol ishtirok etgani{% endif %} uchun berildi.
         {% endif %}
       </p>
@@ -68,10 +69,8 @@
             <use href="#shox"/><use href="#shox" transform="translate(100 0) scale(-1 1)"/>
             <path class="sert-rang" d="M28 78 16 126l20-10 12 13 6-44ZM72 78l12 48-20-10-12 13-6-44Z"/>
             <circle cx="50" cy="48" r="45" fill="none" stroke="url(#tilla)" stroke-width="6" stroke-dasharray="4.5 2.57"/>
-            <circle cx="50" cy="48" r="43" fill="url(#tilla)"/>
-            <circle cx="50" cy="48" r="35" fill="#fffdf6"/>
-            <text class="sert-ball" x="50" y="51" text-anchor="middle">{{ a.ball }}</text>
-            <text class="sert-jami" x="50" y="67" text-anchor="middle">{{ jami }} balldan</text>
+            <circle cx="50" cy="48" r="43.5" fill="url(#tilla)"/>
+            <image href="{% static 'core/logo.webp' %}" x="8.5" y="6.5" width="83" height="83"/>
           </svg>
         </div>
         <div><b>BLM-{{ a.olympiad_id }}-{{ a.pk }}</b><span>Hujjat raqami</span></div>

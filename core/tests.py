@@ -6,7 +6,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Attempt, Material, Olympiad, Question, TeacherRequest, User, Video
+from .models import Attempt, Bildirishnoma, Material, Olympiad, Question, TeacherRequest, User, Video
 
 
 def och(o, deadline_daqiqa=120):
@@ -431,7 +431,7 @@ class MonitoringTest(TestCase):
         self.assertEqual(len(set(barcha)), 920, "Savollar takrorlanmasligi kerak")
         for o in testlar:
             savollar = list(o.savollar.all())
-            self.assertEqual((len(savollar), o.jami_ball()), (20, 39), o.nomi)
+            self.assertEqual((len(savollar), o.jami_ball()), (20, 100), o.nomi)
             self.assertEqual(o.narx, 10000)
             if "2-test" in o.nomi:
                 self.assertEqual(timezone.localtime(o.boshlanish).strftime("%d.%m.%Y %H:%M"), "26.12.2026 00:00")
@@ -440,7 +440,7 @@ class MonitoringTest(TestCase):
                 self.assertEqual(timezone.localtime(o.boshlanish).strftime("%d.%m.%Y %H:%M"), "24.12.2026 00:00")
                 self.assertEqual(timezone.localtime(o.deadline).strftime("%d.%m.%Y %H:%M"), "31.12.2026 23:59")
             else:
-                self.assertEqual(timezone.localtime(o.deadline).strftime("%d.%m.%Y %H:%M"), "25.12.2026 23:59")
+                self.assertEqual(timezone.localtime(o.deadline).strftime("%d.%m.%Y %H:%M"), "28.12.2026 23:59")
                 self.assertTrue(o.faolmi or timezone.now() >= o.deadline)
             for s in savollar:
                 self.assertEqual(len({m for _, m in s.variantlar()}), 4, s.matn)
@@ -496,6 +496,77 @@ class MonitoringTest(TestCase):
         self.assertContains(r, 'id="oldingi"')
         self.assertContains(r, "Ko'paytirish jadvali")
         self.assertContains(self.client.get(reverse("materiallar") + "?tur=taqdimot"), "🖥 slayd")
+
+    def test_diplom_darajalari_va_bildirishnoma(self):
+        o = Olympiad.objects.create(nomi="Diplom testi", sinf=3, monitoring=True, elon_qilingan=True)
+        s = [Question.objects.create(olympiad=o, matn=str(i), variant_a="1", variant_b="2", variant_c="3",
+                                     variant_d="4", togri="A", ball=5) for i in range(20)]
+        och(o)
+        # (login, to'g'ri javoblar, kutilgan daraja): bir xil ball — bir xil daraja
+        kutilgan = [("a1", 20, 1), ("a2", 20, 1), ("b1", 18, 2), ("b2", 18, 2), ("c1", 10, 3), ("d1", 9, None), ("e1", 0, None)]
+        urinish = {}
+        for login, togri, _ in kutilgan:
+            u = User.objects.create_user(login, password="x", first_name=login, sinf=3)
+            self.client.force_login(u)
+            self.client.post(reverse("boshlash", args=[o.pk]))
+            self.client.post(reverse("yakunlash", args=[o.pk]),
+                             {f"s{q.id}": "A" if i < togri else "B" for i, q in enumerate(s)})
+            a = urinish[login] = Attempt.objects.get(user=u)
+            self.assertEqual((a.ball, a.diplom_darajasi), (togri * 5, None))  # deadline'gacha diplom yo'q
+        xodim = User.objects.create_user("xodim1", password="x", is_staff=True)  # xodim o'rinlarga ta'sir qilmaydi
+        Attempt.objects.create(user=xodim, olympiad=o, yakunlangan=timezone.now(), ball=95)
+        r = self.client.get(reverse("sertifikat", args=[a.pk]))
+        self.assertContains(r, "core/logo")
+        self.assertEqual(Bildirishnoma.objects.count(), 0)
+
+        def tugat():
+            Olympiad.objects.filter(pk=o.pk).update(deadline=timezone.now() - timedelta(minutes=2))
+
+        tugat()
+        for _ in range(2):  # takror chaqirilsa ham bitta bildirishnoma
+            self.client.get(reverse("home"))
+        self.assertEqual(Bildirishnoma.objects.count(), 5)
+        for login, togri, daraja in kutilgan:
+            a = Attempt.objects.get(pk=urinish[login].pk)
+            self.assertEqual((a.diplom_darajasi, a.diplommi), (daraja, daraja is not None), login)
+            self.client.force_login(a.user)
+            bosh = self.client.get(reverse("home")).content.decode()
+            self.assertEqual("🔔 1" in bosh, daraja is not None)
+            kab = self.client.get(reverse("kabinet"))
+            sert = self.client.get(reverse("sertifikat", args=[a.pk]))
+            if daraja:
+                self.assertContains(kab, f"{daraja}-darajali diplom bilan taqdirlandingiz")
+                self.assertContains(sert, f"{daraja}-darajali")
+                self.assertContains(sert, "DIPLOM")
+            else:
+                self.assertNotContains(kab, "Bildirishnomalar")
+                self.assertContains(sert, "SERTIFIKAT")
+            self.assertNotIn("🔔 1", self.client.get(reverse("home")).content.decode())  # ko'rilgach belgi yo'qoladi
+            self.assertEqual(self.client.get(reverse("natija", args=[o.pk])).status_code, 200)
+
+        # Deadline uzaytirilsa diplom vaqtincha yo'q, tugagach qaytadan (takrorsiz) e'lon qilinadi
+        Olympiad.objects.filter(pk=o.pk).update(deadline=timezone.now() + timedelta(days=1))
+        self.assertFalse(Attempt.objects.get(pk=urinish["a1"].pk).diplommi)
+        tugat()
+        self.client.get(reverse("home"))
+        self.assertEqual(Bildirishnoma.objects.filter(urinish__olympiad=o).count(), 5)
+
+    def test_yuz_ballik_migratsiya(self):
+        from importlib import import_module
+
+        from django.apps import apps
+        o = Olympiad.objects.filter(monitoring=True, nomi__contains="1-test: Matematika", sinf=2).get()
+        boshqa = Olympiad.objects.filter(monitoring=False, is_demo=False).first()
+        olimp_ball = boshqa.jami_ball()
+        o.savollar.update(ball=1)
+        Olympiad.objects.filter(pk=o.pk).update(deadline="2026-12-25T23:59+05:00")
+        u = User.objects.create_user("eski12", password="x", sinf=2)
+        a = Attempt.objects.create(user=u, olympiad=o, yakunlangan=timezone.now(), ball=30, togri_soni=16)
+        import_module("core.migrations.0020_yuz_ballik_tizim").yuz_ballik(apps, None)
+        a.refresh_from_db()
+        o.refresh_from_db()
+        self.assertEqual((a.ball, o.jami_ball(), boshqa.jami_ball()), (80, 100, olimp_ball))
+        self.assertEqual(timezone.localtime(o.deadline).strftime("%d.%m %H:%M"), "28.12 23:59")
 
     def test_orin_va_darhol_sertifikat(self):
         o = Olympiad.objects.create(nomi="Monitoring", sinf=3, monitoring=True, elon_qilingan=True)

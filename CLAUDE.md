@@ -83,6 +83,12 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
 - (2026-12-24) Bosh sahifada o'quvchi faqat o'z sinfi (va sinfsiz) testlarini ko'radi, boshqa sinfniki havola bilan ham ochilmaydi.
   O'qituvchi, admin va mehmonga «Hammasi / 1–4-sinf» tugmalari (`?sinf=`), tartib: sinf → nomi. To'lov kartasi yangilandi (…7012).
 
+- (2026-12-26) Monitoring testlari 100 ballik: har savol 5 ball (demo va oddiy olimpiadalarga tegmaydi), eski natijalar qayta hisoblangan;
+  muddati o'tgan 1-testlar 28-dekabr 23:59 gacha uzaytirilgan (migratsiya 0020). Deadline'dan keyin har testda eng yuqori 3 xil ball →
+  1/2/3-darajali diplom (`Attempt.diplom_darajasi`, bir xil ball — bir xil daraja), qolganlarga sertifikat. Diplom egasiga kabinetda
+  `Bildirishnoma` + menyuda 🔔; `Olympiad.diplomlarni_elon_qilish()` sahifa ochilganda ishlaydi (cron yo'q). Sertifikat medalida
+  logotip (`static/core/logo.webp`), ball matnda.
+
 ## Keyinroq qilinadi
 - Parolni SMS orqali tiklash (foydalanuvchi so'radi; SMS provayder shartnomasi kerak, telefon hozir ixtiyoriy maydon)
 - Click, Payme orqali avtomatik to'lov va elektron chek (YaTT/MChJ shartnomasi kerak)

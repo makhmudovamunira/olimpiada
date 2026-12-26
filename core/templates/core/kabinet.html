@@ -3,6 +3,19 @@
 {% block content %}
 <h1>👤 Shaxsiy kabinet</h1>
 
+{% if bildirishnomalar %}
+<section class="panel" id="bildirishnomalar">
+  <h2>🔔 Bildirishnomalar</h2>
+  {% for b in bildirishnomalar %}
+    <div class="xabar bildirishnoma {% if not b.oqilgan %}success{% endif %}">
+      <p>🎉 {{ b.matn }}</p>
+      {% if b.urinish_id %}<a class="tugma kichik" href="{% url 'sertifikat' b.urinish_id %}">📜 Diplomni ko'rish</a>{% endif %}
+      <small>{{ b.yaratilgan|date:"d.m.Y H:i" }}</small>
+    </div>
+  {% endfor %}
+</section>
+{% endif %}
+
 <div class="ikki-ustun">
   <section class="panel">
     <h2>Ma'lumotlarim</h2>
@@ -98,8 +111,8 @@
           <td><a href="{% url 'natija' a.olympiad_id %}">{{ a.olympiad.nomi }}</a></td>
           <td>{{ a.yakunlangan|date:"d.m.Y" }}</td>
           <td><b>{{ a.ball }}</b></td>
-          <td>{% if a.sertifikat_bormi %}{{ a.orin }}{% if a.diplommi %} 🥇{% endif %}{% else %}—{% endif %}</td>
-          <td>{% if a.sertifikat_bormi %}<a href="{% url 'sertifikat' a.pk %}">{% if a.diplommi %}📜 Diplom{% else %}📄 Sertifikat{% endif %}</a>{% else %}<small class="izoh">olimpiada tugagach</small>{% endif %}</td>
+          <td>{% if a.sertifikat_bormi %}{{ a.orin }}{% if a.diplom_darajasi == 2 %} 🥈{% elif a.diplom_darajasi == 3 %} 🥉{% elif a.diplommi %} 🥇{% endif %}{% else %}—{% endif %}</td>
+          <td>{% if a.sertifikat_bormi %}<a href="{% url 'sertifikat' a.pk %}">{% if a.diplommi %}📜 {% if a.diplom_darajasi %}{{ a.diplom_darajasi }}-darajali diplom{% else %}Diplom{% endif %}{% else %}📄 Sertifikat{% endif %}</a>{% else %}<small class="izoh">olimpiada tugagach</small>{% endif %}</td>
         </tr>
       {% endfor %}
       </tbody>

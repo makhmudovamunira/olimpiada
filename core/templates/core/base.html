@@ -29,7 +29,7 @@
         </nav>
         <nav class="ong">
           {% if user.is_authenticated %}
-            <a href="{% url 'kabinet' %}">👤 {{ user.first_name|default:user.username }}</a>
+            <a href="{% url 'kabinet' %}">👤 {{ user.first_name|default:user.username }}{% if yangi_bildirishnomalar %} <span class="son" title="Yangi bildirishnomalar">🔔 {{ yangi_bildirishnomalar }}</span>{% endif %}</a>
             <form method="post" action="{% url 'chiqish' %}" class="inline">{% csrf_token %}
               <button type="submit" class="havola">Chiqish</button>
             </form>

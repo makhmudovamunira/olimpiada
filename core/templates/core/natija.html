@@ -25,6 +25,12 @@
     <p class="izoh">Faqat shu testni yechganlar hisoblanadi.{% if not batafsil %} Yangi qatnashchilar qo'shilsa, o'rin o'zgarishi mumkin.{% endif %}</p>
   {% endif %}
 
+  {% if urinish.diplom_darajasi %}
+    <div class="xabar success katta-matn">🎉 Tabriklaymiz! Siz <b>{{ urinish.diplom_darajasi }}-darajali diplom</b> oldingiz.</div>
+  {% elif o.monitoring and orin and not batafsil %}
+    <p class="izoh">🏆 Test muddati tugagach, eng yuqori 3 xil ball egalariga 1-, 2- va 3-darajali diplom beriladi.</p>
+  {% endif %}
+
   {% if korsatish and not batafsil %}
     <p class="izoh">To'g'ri javoblar {{ o.tur_nomi }} muddati tugagandan keyin ko'rsatiladi.</p>
   {% endif %}

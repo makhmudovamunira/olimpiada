@@ -22,8 +22,10 @@ def _tugagan_olimpiadalar():
 
 @login_required
 def kabinet(request):
+    Olympiad.diplomlarni_elon_qilish()
     u = request.user
-    ctx = {"u": u}
+    ctx = {"u": u, "bildirishnomalar": list(u.bildirishnomalar.all()[:10])}
+    u.bildirishnomalar.filter(oqilgan=False).update(oqilgan=True)  # ko'rildi — menyudagi 🔔 yo'qoladi
     if u.oqituvchimi:
         ctx["sorovlar"] = u.kelgan_sorovlar.filter(holat=TeacherRequest.Holat.KUTILMOQDA).select_related("oquvchi")
         tugagan = _tugagan_olimpiadalar()
@@ -112,6 +114,7 @@ def oquvchini_chiqarish(request, pk):
 
 @login_required
 def sertifikat(request, pk):
+    Olympiad.diplomlarni_elon_qilish()
     urinish = get_object_or_404(Attempt.objects.select_related("user", "olympiad", "user__oqituvchi"), pk=pk)
     u = request.user
     if not (urinish.user_id == u.id or urinish.user.oqituvchi_id == u.id or u.is_staff):
