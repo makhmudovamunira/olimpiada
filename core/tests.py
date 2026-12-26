@@ -503,7 +503,7 @@ class MonitoringTest(TestCase):
                                      variant_d="4", togri="A", ball=5) for i in range(20)]
         och(o)
         # (login, to'g'ri javoblar, kutilgan daraja): bir xil ball — bir xil daraja
-        kutilgan = [("a1", 20, 1), ("a2", 20, 1), ("b1", 18, 2), ("b2", 18, 2), ("c1", 10, 3), ("d1", 9, None), ("e1", 0, None)]
+        kutilgan = [("a1", 20, 1), ("a2", 20, 1), ("b1", 18, 2), ("b2", 18, 2), ("c1", 12, 3), ("d1", 11, None), ("e1", 0, None)]
         urinish = {}
         for login, togri, _ in kutilgan:
             u = User.objects.create_user(login, password="x", first_name=login, sinf=3)
@@ -543,6 +543,11 @@ class MonitoringTest(TestCase):
                 self.assertContains(sert, "SERTIFIKAT")
             self.assertNotIn("🔔 1", self.client.get(reverse("home")).content.decode())  # ko'rilgach belgi yo'qoladi
             self.assertEqual(self.client.get(reverse("natija", args=[o.pk])).status_code, 200)
+
+        # Uchinchi eng yuqori ball bo'lsa ham, 60 dan past bo'lsa diplom berilmaydi
+        c1 = Attempt.objects.get(pk=urinish["c1"].pk)
+        c1.ball = 59
+        self.assertIsNone(c1.diplom_darajasi)
 
         # Deadline uzaytirilsa diplom vaqtincha yo'q, tugagach qaytadan (takrorsiz) e'lon qilinadi
         Olympiad.objects.filter(pk=o.pk).update(deadline=timezone.now() + timedelta(days=1))

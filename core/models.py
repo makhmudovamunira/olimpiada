@@ -25,6 +25,9 @@ FANLAR = [
 # Monitoring testi sertifikatidagi darajalar: (kamida necha foiz ball, nomi)
 DARAJALAR = [(85, "A'lo"), (65, "Yaxshi"), (45, "Qoniqarli")]
 
+# Monitoring testida diplom olish uchun kamida shuncha ball kerak (100 balldan)
+DIPLOM_ENG_KAM_BALL = 60
+
 LOGIN_YORDAM = ("Kamida 6 ta belgi, lotin harfi bilan boshlansin. Keyin harf, raqam yoki @ . + - _ belgilari "
                 "bo'lishi mumkin (shart emas). Masalan: ali2016")
 
@@ -431,10 +434,12 @@ class Attempt(models.Model):
     @cached_property
     def diplom_darajasi(self):
         """Monitoring testida deadline'dan keyin: eng yuqori ball — 1, undan keyingi ball — 2, keyingisi — 3-daraja.
-        Bir xil ball olganlarning hammasi bir xil darajali diplom oladi."""
+        Bir xil ball olganlarning hammasi bir xil darajali diplom oladi. DIPLOM_ENG_KAM_BALL dan past ballga diplom yo'q."""
         if not (self.olympiad.monitoring and self.sertifikat_bormi and self.ball > 0
                 and self.olympiad.joriy_holat == Olympiad.Holat.TUGAGAN
                 and self.user.rol == User.Rol.OQUVCHI and not self.user.is_staff):
+            return None
+        if self.ball * 100 < DIPLOM_ENG_KAM_BALL * self.olympiad.jami_ball():
             return None
         yuqori_ballar = Attempt.objects.filter(
             olympiad_id=self.olympiad_id, yakunlangan__isnull=False, ball__gt=self.ball,
