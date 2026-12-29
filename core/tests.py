@@ -630,12 +630,12 @@ class TestlarBazasiTest(TestCase):
     def test_tarkibi(self):
         self.assertEqual(Paket.objects.count(), 60)
         for sinf in (1, 2, 3, 4):
-            p = Paket.objects.get(raqam=1, sinf=sinf)
-            self.assertTrue(p.tayyormi)
-            self.assertEqual(p.narx, 15000)
-            for o in p.testlar.all():
-                self.assertEqual((o.savollar.count(), o.jami_ball()), (20, 100), o.nomi)
-                self.assertEqual(sorted(o.savollar.values_list("togri", flat=True)), sorted("ABCD" * 5))
+            for p in Paket.objects.filter(sinf=sinf, testlar__isnull=False).distinct():
+                self.assertTrue(p.tayyormi)
+                self.assertEqual(p.narx, 15000)
+                for o in p.testlar.all():
+                    self.assertEqual((o.savollar.count(), o.jami_ball()), (20, 100), o.nomi)
+                    self.assertEqual(sorted(o.savollar.values_list("togri", flat=True)), sorted("ABCD" * 5))
 
     def test_savollar_takrorlanmaydi(self):
         kalitlar = [(m.lower(), *sorted([a, b, c, d]))
@@ -697,8 +697,9 @@ class TestlarBazasiTest(TestCase):
     def test_sahifalar(self):
         r = self.client.get(reverse("baza") + "?sinf=4")
         self.assertContains(r, "2-sinf testlari")  # o'quvchi faqat o'z sinfini ko'radi
-        self.assertContains(r, "Tez orada", count=14)
-        tayyormas = Paket.objects.get(raqam=2, sinf=2)
+        self.assertContains(r, "Tez orada", count=15 - Paket.objects.filter(sinf=2, testlar__isnull=False).distinct().count())
+        tayyormas = Paket.objects.get(raqam=15, sinf=2)
+        tayyormas.testlar.all().delete()
         self.assertRedirects(self.client.get(reverse("paket_tolov", args=[tayyormas.pk])),
                              reverse("paket", args=[tayyormas.pk]))
         boshqa = Paket.objects.get(raqam=1, sinf=4)
