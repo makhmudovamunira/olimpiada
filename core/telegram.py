@@ -55,7 +55,7 @@ def _matn(t):
         f"👤 {u.get_full_name() or u.username} (login: {u.username})",
         f"🎓 {u.get_sinf_display() if u.sinf else '—'}, {u.maktab or '—'}",
         f"📍 {u.hudud or '—'}   📞 {u.telefon or '—'}",
-        f"🏆 {t.olympiad.nomi}",
+        f"🏆 {t.nima_uchun}",
         f"💰 {t.summa:,} so'm".replace(",", " "),
         f"🆔 To'lov #{t.pk}",
     ]

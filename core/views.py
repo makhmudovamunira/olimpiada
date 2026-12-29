@@ -1,4 +1,5 @@
 import json
+import random
 from datetime import timedelta
 
 from django.contrib import messages
@@ -13,7 +14,7 @@ from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.http import require_POST
 
 from .forms import OqituvchiRoyxatForm, OquvchiRoyxatForm
-from .models import SINFLAR, Answer, Attempt, Olympiad, Question, Tolov, User
+from .models import DEMO_SAVOLLAR_SONI, SINFLAR, Answer, Attempt, Olympiad, Question, Tolov, User
 
 # Vaqt tugaganidan keyin ham oxirgi javoblarni qabul qilish uchun kichik muhlat (internet sekin bo'lsa).
 MUHLAT = timedelta(seconds=30)
@@ -21,9 +22,9 @@ MUHLAT = timedelta(seconds=30)
 
 def home(request):
     Olympiad.diplomlarni_elon_qilish()
-    olimpiadalar = Olympiad.objects.filter(is_demo=False, elon_qilingan=True).defer("rasm") \
+    olimpiadalar = Olympiad.objects.filter(is_demo=False, elon_qilingan=True, paket__isnull=True).defer("rasm") \
         .annotate(savollar_soni=Count("savollar"))
-    demo = Olympiad.objects.filter(is_demo=True).first()
+    demo = Olympiad.objects.filter(is_demo=True, elon_qilingan=True).exists()
     # O'quvchi faqat o'z sinfi testlarini ko'radi; mehmon, o'qituvchi va adminlar sinfni tugmadan tanlaydi (?sinf=3)
     u = request.user
     oz_sinfi = u.sinf if u.is_authenticated and u.rol == User.Rol.OQUVCHI and not u.is_staff else None
@@ -104,13 +105,22 @@ def _olimpiada(pk):
 
 
 def _urinish(request, pk):
-    return Attempt.objects.select_related("olympiad").filter(user=request.user, olympiad_id=pk).first()
+    """Oxirgi urinish: testlar bazasida qayta ishlash bo'lsa — o'sha, bo'lmasa asosiysi."""
+    return (Attempt.hammasi.select_related("olympiad", "olympiad__paket").filter(user=request.user, olympiad_id=pk)
+            .order_by("asosiy").first())
+
+
+def _asosiy_natija(request, o):
+    """Testlar bazasida 1-natija (sertifikat shunga beriladi)."""
+    if not o.paket_id:
+        return None
+    return Attempt.objects.select_related("olympiad").filter(user=request.user, olympiad=o, yakunlangan__isnull=False).first()
 
 
 @login_required
 def demo(request):
     """Har fandan bittadan bepul demo test — ro'yxatdan tanlanadi."""
-    demolar = list(Olympiad.objects.filter(is_demo=True).defer("rasm").annotate(savollar_soni=Count("savollar"))
+    demolar = list(Olympiad.objects.filter(is_demo=True, elon_qilingan=True).defer("rasm").annotate(savollar_soni=Count("savollar"))
                    .order_by("pk"))
     if not demolar:
         messages.info(request, "Demo test hali tayyorlanmagan.")
@@ -128,6 +138,8 @@ def olimpiada(request, pk):
         urinish.yakunlash()
     holat_ = o.joriy_holat
     qolgan = o.deadlinegacha_daqiqa
+    if o.paket_id and not o.tolov_qilganmi(request.user):
+        return redirect("paket", pk=o.paket_id)
     tolov = Tolov.objects.filter(user=request.user, olympiad=o).defer("chek").first() if o.pullikmi else None
     # Boshqa sinf testi havola orqali ham ochilmaydi (oldin ishlagan yoki to'lagan bo'lsa — ochiladi)
     if request.user.rol == User.Rol.OQUVCHI and not o.sinfi_mosmi(request.user) and not urinish and not tolov:
@@ -143,7 +155,8 @@ def olimpiada(request, pk):
         "tolov": tolov,
         "tolandi": o.tolov_qilganmi(request.user),
         "holat": holat_,
-        "savollar_soni": o.savollar.count(),
+        "savollar_soni": DEMO_SAVOLLAR_SONI if o.is_demo else o.savollar.count(),
+        "asosiy_natija": _asosiy_natija(request, o),
         # Deadline yaqin bo'lsa ogohlantiramiz: vaqt to'liq berilmaydi
         "vaqt_kam": holat_ == "started" and not urinish and qolgan is not None and qolgan < o.davomiyligi,
         "deadlinegacha": qolgan,
@@ -199,11 +212,23 @@ def boshlash(request, pk):
         messages.info(request, f"{o.tur_nomi.capitalize()}da qatnashish narxi {o.narx_matn} so'm. Avval to'lovni amalga oshiring.")
         return redirect("olimpiada_tolov", pk=pk)
 
-    if urinish and o.is_demo and (urinish.yakunlanganmi or urinish.vaqt_tugadimi):
-        urinish.delete()  # Demo testni qaytadan ishlash mumkin
+    if urinish and not urinish.yakunlanganmi and urinish.vaqt_tugadimi:
+        urinish.yakunlash()
+    asosiy = True
+    if urinish and urinish.yakunlanganmi and (o.is_demo or o.paket_id):
+        # Demo va testlar bazasini qaytadan ishlash mumkin; bazada 1-natija (asosiy) o'chmaydi
+        if o.paket_id and urinish.asosiy:
+            asosiy = False
+        else:
+            asosiy = urinish.asosiy
+            urinish.delete()
         urinish = None
     if urinish is None:
-        urinish = Attempt.objects.create(user=request.user, olympiad=o)
+        savol_idlar = None
+        if o.is_demo:
+            fond = o.demo_fondi(request.user)
+            savol_idlar = random.sample(fond, min(DEMO_SAVOLLAR_SONI, len(fond)))
+        urinish = Attempt.hammasi.create(user=request.user, olympiad=o, asosiy=asosiy, savol_idlar=savol_idlar)
     if urinish.yakunlanganmi:
         return redirect("natija", pk=pk)
     return redirect("test", pk=pk)
@@ -221,7 +246,7 @@ def test(request, pk):
 
     o = urinish.olympiad
     javoblar = dict(urinish.javoblar.values_list("question_id", "tanlangan"))
-    savollar = list(o.savollar.defer("rasm"))
+    savollar = urinish.savollar()
     for s in savollar:
         s.tanlangan = javoblar.get(s.id)
     qolgan = max(0, int((urinish.tugash_vaqti - timezone.now()).total_seconds()))
@@ -242,11 +267,11 @@ def javob(request, pk):
         return JsonResponse({"ok": False, "xato": "Vaqt tugagan"}, status=400)
     try:
         data = json.loads(request.body)
-        savol = Question.objects.get(pk=int(data["savol"]), olympiad_id=pk)
+        savol = next(s for s in urinish.savollar() if s.pk == int(data["savol"]))
         variant = str(data["variant"])
         if variant not in ("A", "B", "C", "D"):
             raise ValueError
-    except (ValueError, KeyError, TypeError, Question.DoesNotExist):
+    except (ValueError, KeyError, TypeError, StopIteration):
         return JsonResponse({"ok": False, "xato": "Noto'g'ri so'rov"}, status=400)
     Answer.objects.update_or_create(attempt=urinish, question=savol, defaults={"tanlangan": variant})
     return JsonResponse({"ok": True})
@@ -262,7 +287,7 @@ def yakunlash(request, pk):
         # Formadagi javoblarni ham saqlaymiz (agar biror javob internet sababli saqlanmay qolgan bo'lsa).
         tugash = urinish.tugash_vaqti
         if tugash and timezone.now() <= tugash + MUHLAT:
-            for savol in urinish.olympiad.savollar.defer("rasm"):
+            for savol in urinish.savollar():
                 v = request.POST.get(f"s{savol.id}")
                 if v in ("A", "B", "C", "D"):
                     Answer.objects.update_or_create(attempt=urinish, question=savol, defaults={"tanlangan": v})
@@ -284,11 +309,12 @@ def natija(request, pk):
 
     o = urinish.olympiad
     korsatish = o.is_demo or o.natijani_korsatish
-    batafsil = korsatish and (o.is_demo or o.joriy_holat == Olympiad.Holat.TUGAGAN)
+    savollar = urinish.savollar()
+    batafsil = korsatish and (o.is_demo or o.paket_id or o.joriy_holat == Olympiad.Holat.TUGAGAN)
     qatorlar = []
     if batafsil:
         javoblar = dict(urinish.javoblar.values_list("question_id", "tanlangan"))
-        for s in o.savollar.defer("rasm"):
+        for s in savollar:
             t = javoblar.get(s.id)
             qatorlar.append({
                 "savol": s,
@@ -300,10 +326,11 @@ def natija(request, pk):
     return render(request, "core/natija.html", {
         "o": o,
         "urinish": urinish,
-        "jami": o.jami_ball(),
-        "savollar_soni": o.savollar.count(),
+        "jami": sum(s.ball for s in savollar),
+        "savollar_soni": len(savollar),
+        "asosiy_natija": _asosiy_natija(request, o),
         "korsatish": korsatish,
         "batafsil": batafsil,
         "qatorlar": qatorlar,
-        "orin": urinish.orin_statistikasi() if o.monitoring and korsatish else None,
+        "orin": urinish.orin_statistikasi() if o.monitoring and korsatish and urinish.asosiy else None,
     })

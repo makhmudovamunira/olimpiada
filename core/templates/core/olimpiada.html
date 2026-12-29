@@ -5,6 +5,7 @@
   {% if o.rasm_versiya and o.rasm_turi %}
     <img class="olimp-rasm" src="{% url 'olimpiada_rasm' o.pk %}?v={{ o.rasm_versiya }}" alt="{{ o.nomi }}">
   {% endif %}
+  {% if o.paket_id %}<p><a href="{% url 'paket' o.paket_id %}">← {{ o.paket }}</a></p>{% endif %}
   {% if o.is_demo %}<span class="belgi holat-started">Demo test</span>
   {% else %}<span class="belgi holat-{{ holat }}">{{ o.joriy_holat_nomi }}</span>{% endif %}
   <h1>{{ o.nomi }}</h1>
@@ -40,7 +41,7 @@
     {% endif %}
   {% endif %}
 
-  {% if urinish and urinish.yakunlanganmi and not o.is_demo %}
+  {% if urinish and urinish.yakunlanganmi and not o.is_demo and not o.paket_id %}
     <p class="katta-matn">✅ Siz bu {{ o.tur_nomi }}ni yakunlagansiz.</p>
     <a class="tugma katta" href="{% url 'natija' o.pk %}">Natijani ko'rish</a>
 
@@ -59,14 +60,20 @@
         <div class="xabar warning">⚠ Deadline'gacha <b>{{ deadlinegacha }} daqiqa</b> qoldi — vaqtingiz shu bilan cheklanadi.</div>
       {% endif %}
     {% endif %}
+    {% if asosiy_natija %}
+      <div class="xabar success">⭐ Asosiy (1-) natijangiz: <b>{{ asosiy_natija.ball }} ball</b>. Sertifikat shunga beriladi, mashq uni o'zgartirmaydi.</div>
+    {% elif o.paket_id %}
+      <div class="xabar info">☝ <b>Birinchi natijangiz asosiy hisoblanadi</b> va sertifikat shunga beriladi. Keyin istalgancha mashq qilishingiz mumkin.</div>
+    {% endif %}
+    {% if o.is_demo %}<p>🎲 Har safar <b>yangi 10 ta savol</b> chiqadi.</p>{% endif %}
     {% if tolandi or urinish %}
     <form method="post" action="{% url 'boshlash' o.pk %}">{% csrf_token %}
       <button class="tugma katta" type="submit">
-        {% if urinish and not urinish.yakunlanganmi %}▶ Davom ettirish{% elif urinish and o.is_demo %}🔁 Qaytadan ishlash{% else %}▶ Testni boshlash{% endif %}
+        {% if urinish and not urinish.yakunlanganmi %}▶ Davom ettirish{% elif urinish and o.is_demo %}🎲 Yangi savollar bilan ishlash{% elif asosiy_natija %}🔁 Qayta ishlash (mashq){% else %}▶ Testni boshlash{% endif %}
       </button>
     </form>
     {% endif %}
-    {% if urinish and urinish.yakunlanganmi and o.is_demo %}
+    {% if urinish and urinish.yakunlanganmi and o.is_demo or asosiy_natija and urinish.yakunlanganmi %}
       <p><a href="{% url 'natija' o.pk %}">Oldingi natijani ko'rish</a></p>
     {% endif %}
 

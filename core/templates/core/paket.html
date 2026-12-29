@@ -1,0 +1,69 @@
+{% extends "core/base.html" %}
+{% block title %}{{ p }} — Yosh bilimdonlar MEGM{% endblock %}
+{% block content %}
+<p><a href="{% url 'baza' %}?sinf={{ p.sinf }}">← Testlar bazasi</a></p>
+<section class="paket-bosh rang-{{ rang }}">
+  <span class="paket-belgi">{{ p.belgi }}</span>
+  <div>
+    <small>{{ p.raqam }}-test · {{ p.get_sinf_display }}</small>
+    <h1>{{ p.mavzu }}</h1>
+    <p>6 ta fan · har fandan 20 ta savol · har fan 100 ball</p>
+  </div>
+</section>
+
+{% if not tayyor %}
+  <div class="xabar info">🔒 Bu test tez orada ochiladi.</div>
+{% elif ozga_sinf %}
+  <div class="xabar error">Bu test faqat {{ p.get_sinf_display }} o'quvchilari uchun.</div>
+{% elif ochiq %}
+  <div class="xabar success">✅ Hamma fan ochiq. Istalganidan boshlang — qolganini boshqa kuni ishlasangiz ham bo'ladi. <b>{{ ishlangan }} / {{ fanlar|length }}</b> fan ishlandi.</div>
+{% elif not sotib_oladi %}
+  <div class="xabar info">Testni o'quvchilar o'z sahifasidan sotib oladi: <b>{{ p.narx_matn }} so'm</b>, hamma fan ochiladi.</div>
+{% elif tolov and tolov.holat == 'kutilmoqda' %}
+  <div class="xabar info">⏳ <b>Chekingiz tekshirilmoqda. Birozdan keyin tekshiring.</b>
+    <br>Admin tasdiqlagach hamma fan birdan ochiladi. Bu sahifa ochiq tursa, o'zi yangilanadi.
+    <br><a href="{% url 'paket_tolov' p.pk %}">Chekni qaytadan yuborish</a></div>
+{% else %}
+  {% if tolov and tolov.holat == 'rad' %}
+    <div class="xabar error">❌ <b>Chekingiz noto'g'ri, admin uni rad etdi.</b>
+      <br>To'lovni tekshirib, to'g'ri chekni qaytadan yuboring.
+      <br>Tushunmovchilik bo'lsa, <a href="tel:{{ aloqa_tel_raqam }}">📞 {{ aloqa_telefon }}</a> raqamiga qo'ng'iroq qiling.</div>
+  {% endif %}
+  <div class="paket-sotuv">
+    <div><b>{{ p.narx_matn }} so'm</b><small>Bir marta to'laysiz — pastdagi hamma fan ochiladi</small></div>
+    <a class="tugma katta" href="{% url 'paket_tolov' p.pk %}">💳 To'lov qilish</a>
+  </div>
+{% endif %}
+
+<div class="fan-kartalar">
+  {% for f in fanlar %}
+    <article class="fan-karta fan-{{ f.kod }}">
+      <div class="fan-belgi">{{ f.belgi }}</div>
+      <h3>{{ f.nom }}</h3>
+      <small>📝 {{ f.o.savollar_soni }} savol · ⏱ {{ f.o.davomiyligi }} daqiqa</small>
+      {% if f.asosiy.yakunlanganmi %}<p class="fan-ball"><b>{{ f.asosiy.ball }}</b> / 100 <small>asosiy natija</small></p>{% endif %}
+      {% if f.qayta.yakunlanganmi %}<small>🔁 Oxirgi mashq: {{ f.qayta.ball }} ball</small>{% endif %}
+      <div class="fan-tugmalar">
+        {% if not ochiq or ozga_sinf %}<span class="fan-qulf">🔒 To'lovdan keyin ochiladi</span>
+        {% elif f.asosiy and not f.asosiy.yakunlanganmi or f.qayta and not f.qayta.yakunlanganmi %}<a class="tugma" href="{% url 'olimpiada' f.o.pk %}">▶ Davom ettirish</a>
+        {% elif f.asosiy %}
+          <a class="tugma" href="{% url 'olimpiada' f.o.pk %}">🔁 Qayta ishlash</a>
+          <a class="tugma ikkinchi" href="{% url 'sertifikat' f.asosiy.pk %}">📄 Sertifikat</a>
+        {% else %}<a class="tugma" href="{% url 'olimpiada' f.o.pk %}">▶ Boshlash</a>{% endif %}
+      </div>
+    </article>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+{% if tolov.holat == 'kutilmoqda' and not ochiq %}
+<script>
+  setInterval(async () => {
+    try {
+      const d = await (await fetch("{% url 'paket_holat' p.pk %}")).json();
+      if (d.tolov !== "kutilmoqda") location.reload();
+    } catch (e) {}
+  }, 5000);
+</script>
+{% endif %}
+{% endblock %}

@@ -8,11 +8,12 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.http import Http404, HttpResponse, HttpResponseForbidden, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.views.decorators.csrf import csrf_exempt
 from django.views.decorators.http import require_POST
 
 from . import telegram
-from .models import Olympiad, Tolov
+from .models import Olympiad, Paket, Tolov
 from .views import _olimpiada
 
 log = logging.getLogger(__name__)
@@ -30,9 +31,31 @@ def _chek_turi(bosh):
     return None
 
 
+def _chek_qabul(request, tolov, narx):
+    """Yuklangan chekni tekshirib saqlaydi va botga yuboradi. Xato bo'lsa matnini, bo'lmasa None qaytaradi."""
+    f = request.FILES.get("chek")
+    if not f:
+        return "Chek rasmini tanlang."
+    if f.size > CHEK_MAX:
+        return "Fayl 5 MB dan katta. Kichikroq rasm (skrinshot) yuklang."
+    tur = _chek_turi(f.read(16))
+    f.seek(0)
+    if not tur:
+        return "Faqat rasm (JPG, PNG, WEBP) yoki PDF yuklash mumkin."
+    tolov.summa = narx
+    tolov.chek, tolov.chek_turi = f.read(), tur
+    tolov.holat = Tolov.Holat.KUTILMOQDA
+    tolov.tekshirilgan, tolov.tekshirgan, tolov.telegram_xabar = None, "", ""
+    tolov.save()
+    telegram.chek_yuborish(tolov)
+    return None
+
+
 @login_required
 def tolov_sahifa(request, pk):
     o = _olimpiada(pk)
+    if o.paket_id:
+        return redirect("paket_tolov", pk=o.paket_id)
     if not o.pullikmi:
         return redirect("olimpiada", pk=pk)
     if o.joriy_holat == Olympiad.Holat.TUGAGAN:
@@ -47,31 +70,37 @@ def tolov_sahifa(request, pk):
 
     xato = None
     if request.method == "POST":
-        f = request.FILES.get("chek")
-        tur = None
-        if not f:
-            xato = "Chek rasmini tanlang."
-        elif f.size > CHEK_MAX:
-            xato = "Fayl 5 MB dan katta. Kichikroq rasm (skrinshot) yuklang."
-        else:
-            tur = _chek_turi(f.read(16))
-            f.seek(0)
-            if not tur:
-                xato = "Faqat rasm (JPG, PNG, WEBP) yoki PDF yuklash mumkin."
+        xato = _chek_qabul(request, tolov or Tolov(user=request.user, olympiad=o), o.narx)
         if not xato:
-            if tolov is None:
-                tolov = Tolov(user=request.user, olympiad=o)
-            tolov.summa = o.narx
-            tolov.chek, tolov.chek_turi = f.read(), tur
-            tolov.holat = Tolov.Holat.KUTILMOQDA
-            tolov.tekshirilgan, tolov.tekshirgan, tolov.telegram_xabar = None, "", ""
-            tolov.save()
-            telegram.chek_yuborish(tolov)
             request.session["chek_yuborildi"] = o.pk  # sahifada bir marta oyna chiqadi
             return redirect("olimpiada", pk=pk)
 
     return render(request, "core/olimpiada_tolov.html", {
-        "o": o, "tolov": tolov, "xato": xato,
+        "tolov": tolov, "xato": xato, "orqaga": reverse("olimpiada", args=[pk]), "nomi": o.nomi,
+        "sarlavha": f"{o.tur_nomi.capitalize()} uchun to'lov", "narx_matn": o.narx_matn,
+        "karta": settings.TOLOV_KARTA, "karta_egasi": settings.TOLOV_KARTA_EGASI,
+    })
+
+
+@login_required
+def paket_tolov(request, pk):
+    """Testlar bazasidagi test uchun to'lov: bitta chek — hamma fan."""
+    p = get_object_or_404(Paket, pk=pk)
+    if not p.tayyormi or p.ochiqmi(request.user):
+        return redirect("paket", pk=pk)
+    if request.user.sinf != p.sinf:
+        messages.error(request, f"Bu test faqat {p.get_sinf_display()} o'quvchilari uchun.")
+        return redirect("paket", pk=pk)
+    tolov = p.tolovlar.filter(user=request.user).first()
+    xato = None
+    if request.method == "POST":
+        xato = _chek_qabul(request, tolov or Tolov(user=request.user, paket=p), p.narx)
+        if not xato:
+            messages.success(request, "Chekingiz yuborildi! Admin tasdiqlagach hamma fan ochiladi. Birozdan keyin tekshiring.")
+            return redirect("paket", pk=pk)
+    return render(request, "core/olimpiada_tolov.html", {
+        "tolov": tolov, "xato": xato, "orqaga": reverse("paket", args=[pk]), "nomi": str(p),
+        "sarlavha": "Bitta to'lov — hamma fan ochiladi", "narx_matn": p.narx_matn,
         "karta": settings.TOLOV_KARTA, "karta_egasi": settings.TOLOV_KARTA_EGASI,
     })
 
@@ -129,7 +158,7 @@ def _update(update):
         return
     try:
         _, tolov_id, amal = cb.get("data", "").split(":")
-        t = Tolov.objects.select_related("user", "olympiad").get(pk=int(tolov_id))
+        t = Tolov.objects.select_related("user", "olympiad", "paket").get(pk=int(tolov_id))
     except (ValueError, Tolov.DoesNotExist):
         telegram.api("answerCallbackQuery", {"callback_query_id": cb["id"], "text": "To'lov topilmadi"})
         return

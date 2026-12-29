@@ -1,4 +1,5 @@
 import json
+import os
 from datetime import timedelta
 
 from django.contrib.auth.models import Group
@@ -6,7 +7,7 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from .models import Attempt, Bildirishnoma, Material, Olympiad, Question, TeacherRequest, User, Video
+from .models import Attempt, Bildirishnoma, Material, Olympiad, Paket, Question, TeacherRequest, Tolov, User, Video
 
 
 def och(o, deadline_daqiqa=120):
@@ -164,7 +165,7 @@ class OlimpiadaTest(TestCase):
         self.assertIsNotNone(Attempt.objects.get().yakunlangan)
 
     def test_demo_qayta_ishlash(self):
-        demo = Olympiad.objects.filter(is_demo=True).first()  # migratsiyada yaratilgan
+        demo = Olympiad.objects.filter(is_demo=True, elon_qilingan=True).first()  # migratsiyada yaratilgan
         self.client.force_login(self.user)
         self.client.post(reverse("boshlash", args=[demo.pk]))
         self.client.post(reverse("yakunlash", args=[demo.pk]))
@@ -477,9 +478,9 @@ class MonitoringTest(TestCase):
         self.assertEqual(self.client.get(reverse("olimpiada", args=[o.pk])).status_code, 200)
 
     def test_demolar_va_slaydlar(self):
-        demolar = Olympiad.objects.filter(is_demo=True)
+        demolar = Olympiad.objects.filter(is_demo=True, elon_qilingan=True)
         self.assertEqual(sorted(d.nomi for d in demolar), sorted(
-            f"Demo test: {f}" for f in ("Matematika", "Ona tili", "Ingliz tili", "Tabiiy fan", "Informatika")))
+            f"Demo test: {f}" for f in ("Matematika", "Ona tili", "Ingliz tili", "Tabiiy fan", "Informatika", "Rus tili")))
         for d in demolar:
             self.assertEqual(d.savollar.count(), 10)
             self.assertFalse(d.pullikmi)
@@ -599,3 +600,139 @@ class MonitoringTest(TestCase):
         # Umumiy olimpiada reytingiga kirmaydi
         o.yopish()
         self.assertNotContains(self.client.get(reverse("reyting")), "Monitoring")
+
+
+class TestlarBazasiTest(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        from django.core.management import call_command
+        call_command("testlar_bazasi", stdout=open(os.devnull, "w"))
+        call_command("testlar_bazasi", stdout=open(os.devnull, "w"))  # qayta ishga tushsa takrorlanmaydi
+        cls.user = User.objects.create_user("ali", password="x", first_name="Ali", sinf=2)
+        cls.paket = Paket.objects.get(raqam=1, sinf=2)
+
+    def setUp(self):
+        self.client.force_login(self.user)
+
+    def _ishla(self, o, togri):
+        """Testni boshlab, `togri` ta savolga to'g'ri javob berib yakunlaydi."""
+        self.client.post(reverse("boshlash", args=[o.pk]))
+        a = Attempt.hammasi.filter(user=self.user, olympiad=o).order_by("asosiy").first()
+        data = {f"s{s.pk}": s.togri for s in a.savollar()[:togri]}
+        self.client.post(reverse("yakunlash", args=[o.pk]), data)
+        a.refresh_from_db()
+        return a
+
+    def _tola(self):
+        return Tolov.objects.create(user=self.user, paket=self.paket, summa=15000, chek=b"x", chek_turi="image/png",
+                                    holat="tasdiqlangan")
+
+    def test_tarkibi(self):
+        self.assertEqual(Paket.objects.count(), 60)
+        for sinf in (1, 2, 3, 4):
+            p = Paket.objects.get(raqam=1, sinf=sinf)
+            self.assertTrue(p.tayyormi)
+            self.assertEqual(p.narx, 15000)
+            for o in p.testlar.all():
+                self.assertEqual((o.savollar.count(), o.jami_ball()), (20, 100), o.nomi)
+                self.assertEqual(sorted(o.savollar.values_list("togri", flat=True)), sorted("ABCD" * 5))
+
+    def test_savollar_takrorlanmaydi(self):
+        kalitlar = [(m.lower(), *sorted([a, b, c, d]))
+                    for m, a, b, c, d in Question.objects.values_list("matn", "variant_a", "variant_b", "variant_c",
+                                                                      "variant_d")]
+        self.assertEqual(len(kalitlar), len(set(kalitlar)))
+
+    def test_bitta_tolov_hamma_fanni_ochadi(self):
+        testlar = list(self.paket.testlar.all())
+        r = self.client.get(reverse("paket", args=[self.paket.pk]))
+        self.assertContains(r, "15 000 so'm")
+        self.client.post(reverse("boshlash", args=[testlar[0].pk]))
+        self.assertEqual(Attempt.hammasi.count(), 0)  # to'lovsiz ochilmaydi
+        self.assertRedirects(self.client.get(reverse("olimpiada", args=[testlar[0].pk])),
+                             reverse("paket", args=[self.paket.pk]))
+        from django.core.files.uploadedfile import SimpleUploadedFile
+        chek = SimpleUploadedFile("chek.png", b"\x89PNG\r\n\x1a\n" + b"0" * 50, "image/png")
+        with self.settings(TELEGRAM_BOT_TOKEN=""):
+            r = self.client.post(reverse("paket_tolov", args=[self.paket.pk]), {"chek": chek}, follow=True)
+        self.assertContains(r, "Chekingiz tekshirilmoqda")
+        t = Tolov.objects.get()
+        self.assertEqual((t.paket, t.olympiad, t.summa), (self.paket, None, 15000))
+        self.assertIn("Koinot sayohati", telegram_matni(t))
+        self.client.post(reverse("boshlash", args=[testlar[0].pk]))
+        self.assertEqual(Attempt.hammasi.count(), 0)  # tasdiqlanmaguncha yopiq
+        t.belgilash("tasdiqlangan", "@admin")
+        for o in testlar:
+            self.client.post(reverse("boshlash", args=[o.pk]))
+        self.assertEqual(Attempt.objects.count(), 6)
+        # Boshqa test ochilib qolmaydi, admin sahifalari ishlaydi
+        self.assertFalse(Paket.objects.get(raqam=1, sinf=3).ochiqmi(self.user))
+        self.client.force_login(User.objects.create_superuser("boss", "b@x.uz", "x"))
+        for nom in ("tolov", "paket", "olympiad", "attempt"):
+            self.assertEqual(self.client.get(reverse(f"admin:core_{nom}_changelist")).status_code, 200, nom)
+        self.assertContains(self.client.get(reverse("admin:core_tolov_change", args=[t.pk])), "Koinot sayohati")
+
+    def test_birinchi_natija_asosiy(self):
+        self._tola()
+        o = self.paket.testlar.get(fan="matematika")
+        birinchi = self._ishla(o, 12)
+        self.assertEqual((birinchi.ball, birinchi.asosiy), (60, True))
+        self.assertContains(self.client.get(reverse("natija", args=[o.pk])), "asosiy natijangiz")
+        for togri in (20, 15):  # qayta ishlashlar: faqat oxirgisi saqlanadi
+            mashq = self._ishla(o, togri)
+            self.assertEqual((mashq.ball, mashq.asosiy), (togri * 5, False))
+        self.assertEqual(Attempt.hammasi.filter(olympiad=o).count(), 2)
+        birinchi.refresh_from_db()
+        self.assertEqual(birinchi.ball, 60)
+        r = self.client.get(reverse("natija", args=[o.pk]))
+        self.assertContains(r, "60 ball")
+        self.assertNotContains(r, "o'rindasiz")
+        r = self.client.get(reverse("sertifikat", args=[birinchi.pk]))
+        self.assertContains(r, "<b>60 ball</b>")
+        self.assertNotContains(r, "monitoring testida")
+        self.assertEqual(self.client.get(reverse("sertifikat", args=[mashq.pk])).status_code, 404)
+        self.assertContains(self.client.get(reverse("paket", args=[self.paket.pk])), "Oxirgi mashq: 75 ball")
+        self.assertContains(self.client.get(reverse("kabinet")), "60")
+
+    def test_sahifalar(self):
+        r = self.client.get(reverse("baza") + "?sinf=4")
+        self.assertContains(r, "2-sinf testlari")  # o'quvchi faqat o'z sinfini ko'radi
+        self.assertContains(r, "Tez orada", count=14)
+        tayyormas = Paket.objects.get(raqam=2, sinf=2)
+        self.assertRedirects(self.client.get(reverse("paket_tolov", args=[tayyormas.pk])),
+                             reverse("paket", args=[tayyormas.pk]))
+        boshqa = Paket.objects.get(raqam=1, sinf=4)
+        self.assertContains(self.client.get(reverse("paket", args=[boshqa.pk])), "faqat 4-sinf")
+        self.assertRedirects(self.client.get(reverse("paket_tolov", args=[boshqa.pk])),
+                             reverse("paket", args=[boshqa.pk]))
+        self.assertNotContains(self.client.get(reverse("home")), "Testlar bazasi –")
+        self.client.logout()
+        self.assertContains(self.client.get(reverse("baza") + "?sinf=4"), "4-sinf testlari")
+
+    def test_demo_har_safar_tasodifiy(self):
+        demo = Olympiad.objects.get(nomi="Demo test: Matematika")
+        # Sotuvdagi (muddati tugamagan) testlar va testlar bazasi savollari demoga tushmaydi
+        Olympiad.objects.filter(monitoring=True, paket=None).update(deadline=timezone.now() + timedelta(days=1))
+        self.assertEqual(len(demo.demo_fondi(self.user)), 10)
+        Olympiad.objects.filter(monitoring=True, paket=None).update(deadline=timezone.now() - timedelta(days=1))
+        for fan in ("matematika", "ona_tili", "rus", "ingliz", "tabiiy", "informatika"):
+            d = Olympiad.objects.get(is_demo=True, elon_qilingan=True, fan=fan)
+            for sinf in (1, 2, 3, 4):
+                fond = d.demo_fondi(User(sinf=sinf))
+                self.assertEqual((len(fond), len(set(fond))), (50, 50), (fan, sinf))
+                self.assertFalse(Question.objects.filter(pk__in=fond, olympiad__paket__isnull=False).exists())
+        toplamlar = set()
+        for _ in range(5):
+            a = self._ishla(demo, 7)
+            self.assertEqual((a.ball, a.togri_soni, len(a.savol_idlar)), (70, 7, 10))
+            toplamlar.add(tuple(sorted(a.savol_idlar)))
+            r = self.client.get(reverse("natija", args=[demo.pk]))
+            self.assertContains(r, "/ 100 ball")
+        self.assertGreater(len(toplamlar), 1)
+        self.assertEqual(Attempt.hammasi.filter(olympiad=demo).count(), 1)
+        self.assertNotContains(self.client.get(reverse("demo")), "Demo fondi")
+
+
+def telegram_matni(t):
+    from . import telegram
+    return telegram._matn(t)

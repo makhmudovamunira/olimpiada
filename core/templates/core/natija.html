@@ -14,6 +14,14 @@
     <p>Natijalar keyinroq e'lon qilinadi.</p>
   {% endif %}
 
+  {% if o.paket_id and korsatish %}
+    {% if urinish.asosiy %}
+      <div class="xabar success">⭐ Bu sizning <b>asosiy natijangiz</b> — sertifikat shunga beriladi. Keyingi ishlashlar mashq uchun, bu natija o'zgarmaydi.</div>
+    {% elif asosiy_natija %}
+      <div class="xabar info">🔁 Bu — mashq natijasi. Asosiy (1-) natijangiz: <b>{{ asosiy_natija.ball }} ball</b>, sertifikat shunga beriladi.</div>
+    {% endif %}
+  {% endif %}
+
   {% if orin %}
     <div class="xabar info katta-matn">🏅 Siz <b>{{ orin.jami }}</b> ta qatnashchi ichida <b>{{ orin.orin }}-o'rindasiz</b></div>
     <div class="olimp-malumot">
@@ -27,7 +35,7 @@
 
   {% if urinish.diplom_darajasi %}
     <div class="xabar success katta-matn">🎉 Tabriklaymiz! Siz <b>{{ urinish.diplom_darajasi }}-darajali diplom</b> oldingiz.</div>
-  {% elif o.monitoring and orin and not batafsil %}
+  {% elif o.monitoring and not o.paket_id and orin and not batafsil %}
     <p class="izoh">🏆 Test muddati tugagach, eng yuqori 3 xil ball egalariga 1-, 2- va 3-darajali diplom beriladi (kamida 60 ball).</p>
   {% endif %}
 
@@ -37,7 +45,12 @@
 
   <div class="tugmalar">
     {% if urinish.sertifikat_bormi %}<a class="tugma" href="{% url 'sertifikat' urinish.pk %}">{% if urinish.diplommi %}📜 Diplomni olish{% else %}📄 Sertifikatni olish{% endif %}</a>{% endif %}
-    {% if o.is_demo %}<a class="tugma" href="{% url 'olimpiada' o.pk %}">🔁 Qaytadan ishlash</a>{% endif %}
+    {% if o.is_demo %}<a class="tugma" href="{% url 'olimpiada' o.pk %}">🔁 Yangi savollar bilan ishlash</a>{% endif %}
+    {% if o.paket_id %}
+      {% if not urinish.asosiy and asosiy_natija %}<a class="tugma" href="{% url 'sertifikat' asosiy_natija.pk %}">📄 Sertifikatni olish</a>{% endif %}
+      <a class="tugma" href="{% url 'paket' o.paket_id %}">📚 Boshqa fanlar</a>
+      <a class="tugma ikkinchi" href="{% url 'olimpiada' o.pk %}">🔁 Qayta ishlash</a>
+    {% endif %}
     <a class="tugma ikkinchi" href="{% url 'home' %}">Bosh sahifa</a>
   </div>
 </div>

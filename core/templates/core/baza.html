@@ -1,0 +1,46 @@
+{% extends "core/base.html" %}
+{% block title %}Testlar bazasi — Yosh bilimdonlar MEGM{% endblock %}
+{% block content %}
+<section class="baza-hero">
+  <h1>🚀 Testlar bazasi</h1>
+  <p>Har bir test — alohida sarguzasht! 6 ta fan, har fandan 20 ta savol, 100 ballik baho.</p>
+  <div class="baza-fanlar">{% for k, nom, belgi in fanlar %}<span>{{ belgi }} {{ nom }}</span>{% endfor %}</div>
+  <ul class="baza-shartlar">
+    <li>💳 Bitta to'lov — hamma fan ochiladi</li>
+    <li>🚪 Har fanga alohida, istalgan vaqtda kirasiz</li>
+    <li>🔁 Istalgancha qayta ishlaysiz</li>
+    <li>📄 1-natijaga sertifikat beriladi</li>
+  </ul>
+</section>
+
+{% if sinflar %}
+<div class="tablar" id="testlar" aria-label="Sinfni tanlang">
+  {% for k, nom in sinflar %}<a class="tab {% if sinf == k %}faol{% endif %}" href="?sinf={{ k }}#testlar">{{ nom }}</a>{% endfor %}
+</div>
+{% endif %}
+
+<h2>{{ sinf }}-sinf testlari</h2>
+<div class="paketlar">
+  {% for p in paketlar %}
+    {% if p.sotuvda %}
+    <a class="paket rang-{{ p.rang }}" href="{% url 'paket' p.pk %}">
+      <div class="paket-yuz"><span class="paket-raqam">{{ p.raqam }}</span><span class="paket-belgi">{{ p.belgi }}</span></div>
+      <div class="paket-matn">
+        <small>{{ p.raqam }}-test</small>
+        <h3>{{ p.mavzu }}</h3>
+        {% if p.holati == 'tasdiqlangan' or p.ishlangan %}
+          <div class="paket-yol"><i style="width:{{ p.foiz }}%"></i></div>
+          <small>{{ p.ishlangan }} / {{ p.fanlar }} fan ishlandi</small>
+        {% elif p.holati == 'kutilmoqda' %}<b class="paket-holat">⏳ Chek tekshirilmoqda</b>
+        {% else %}<small>6 fan · 120 savol</small><b class="paket-narx">{{ p.narx_matn }} so'm</b>{% endif %}
+      </div>
+    </a>
+    {% else %}
+    <div class="paket yopiq">
+      <div class="paket-yuz"><span class="paket-raqam">{{ p.raqam }}</span><span class="paket-belgi">{{ p.belgi }}</span></div>
+      <div class="paket-matn"><small>{{ p.raqam }}-test</small><h3>{{ p.mavzu }}</h3><small>🔒 Tez orada</small></div>
+    </div>
+    {% endif %}
+  {% endfor %}
+</div>
+{% endblock %}

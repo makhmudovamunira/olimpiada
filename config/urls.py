@@ -4,6 +4,7 @@ from django.urls import path
 from django.views.generic import RedirectView
 
 from core import views
+from core import views_baza as bz
 from core import views_bolimlar as b
 from core import views_tolov as t
 
@@ -31,6 +32,12 @@ urlpatterns = [
     path("olimpiada/<int:pk>/javob/", views.javob, name="javob"),
     path("olimpiada/<int:pk>/yakunlash/", views.yakunlash, name="yakunlash"),
     path("olimpiada/<int:pk>/natija/", views.natija, name="natija"),
+
+    # Testlar bazasi
+    path("testlar-bazasi/", bz.baza, name="baza"),
+    path("testlar-bazasi/<int:pk>/", bz.paket, name="paket"),
+    path("testlar-bazasi/<int:pk>/tolov/", t.paket_tolov, name="paket_tolov"),
+    path("testlar-bazasi/<int:pk>/holat/", bz.paket_holat, name="paket_holat"),
 
     # Shaxsiy kabinet va o'qituvchi bilan bog'lanish
     path("kabinet/", b.kabinet, name="kabinet"),

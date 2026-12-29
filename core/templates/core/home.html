@@ -19,6 +19,12 @@
   <a href="{% url 'kabinet' %}" class="bolim"><span>👤</span>Shaxsiy kabinet<small>Natijalar, sertifikatlar</small></a>
 </div>
 
+<a class="baza-chaqiruv" href="{% url 'baza' %}">
+  <span class="baza-chaqiruv-belgi">🚀</span>
+  <span><b>Testlar bazasi</b><small>Har sinf uchun mavzuli testlar. Bitta to'lov — 6 ta fan, istalgancha qayta ishlash.</small></span>
+  <span class="baza-chaqiruv-tugma">Ko'rish →</span>
+</a>
+
 {% if sinflar %}
 <div class="tablar" id="testlar" aria-label="Sinfni tanlang">
   <a class="tab {% if not sinf %}faol{% endif %}" href="?#testlar">Hammasi</a>

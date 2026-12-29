@@ -52,7 +52,7 @@
       <p class="sert-kichik">{{ a.user.maktab }}{% if a.user.sinf %}{% if a.user.maktab %}, {% endif %}{{ a.user.get_sinf_display }}{% endif %} o'quvchisiga</p>
       <p class="sert-asosiy">
         {% if a.olympiad.monitoring %}
-        «{{ a.olympiad.nomi }}» monitoring testida {{ jami }} balldan
+        «{{ a.olympiad.nomi }}» {% if not a.olympiad.paket_id %}monitoring {% endif %}testida {{ jami }} balldan
         {% if a.diplommi or not a.daraja %}<b>{{ a.ball }} ball</b> to'plagani uchun berildi.
         {% else %}<b>{{ a.ball }} ball</b> to'plab, <b>«{{ a.daraja }}»</b> natija ko'rsatgani uchun berildi.{% endif %}
         {% else %}

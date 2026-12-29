@@ -35,7 +35,7 @@ nav a { text-decoration: none; font-weight: 600; }
 .inline { display: inline; margin: 0; }
 .havola { background: none; border: 0; color: var(--asosiy); font: inherit; font-weight: 600; cursor: pointer; padding: 0; }
 
-main { padding-top: 24px; padding-bottom: 40px; min-height: 70vh; }
+main.ichki { padding-top: 24px; padding-bottom: 40px; min-height: 70vh; }
 .pastki { color: var(--kul); font-size: .9rem; padding-bottom: 24px; }
 
 /* Tugmalar */

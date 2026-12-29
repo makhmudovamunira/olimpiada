@@ -1,9 +1,11 @@
+import random
 from datetime import timedelta
 
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.core.validators import MinLengthValidator, RegexValidator
 from django.db import models, transaction
+from django.db.models import Q
 from django.utils import timezone
 from django.utils.functional import cached_property
 
@@ -24,6 +26,18 @@ FANLAR = [
 
 # Monitoring testi sertifikatidagi darajalar: (kamida necha foiz ball, nomi)
 DARAJALAR = [(85, "A'lo"), (65, "Yaxshi"), (45, "Qoniqarli")]
+
+# Testlar bazasidagi fanlar: (kod, nomi, belgisi). Demo va monitoring testlari ham shu kodlarni ishlatadi.
+BAZA_FANLARI = [
+    ("matematika", "Matematika", "🧮"),
+    ("ona_tili", "Ona tili", "📖"),
+    ("rus", "Rus tili", "🪆"),
+    ("ingliz", "Ingliz tili", "🔤"),
+    ("tabiiy", "Tabiiy fan", "🌱"),
+    ("informatika", "Informatika", "💻"),
+]
+DEMO_SAVOLLAR_SONI = 10   # demo har kirganda shuncha tasodifiy savol beradi
+DEMO_FOND_HAJMI = 50      # demo savollari tanlab olinadigan fond
 
 # Monitoring testida diplom olish uchun kamida shuncha ball kerak (100 balldan)
 DIPLOM_ENG_KAM_BALL = 60
@@ -180,6 +194,43 @@ class Video(models.Model):
         return m.group(1) if m else ""
 
 
+class Paket(models.Model):
+    """«Testlar bazasi»dagi bitta test: bir marta to'lansa, ichidagi hamma fan ochiladi."""
+    raqam = models.PositiveSmallIntegerField("Test raqami")
+    sinf = models.PositiveSmallIntegerField("Sinf", choices=SINFLAR)
+    mavzu = models.CharField("Mavzusi", max_length=100)
+    belgi = models.CharField("Belgisi (emoji)", max_length=10, default="📝")
+    narx = models.PositiveIntegerField("Narxi (so'm)", default=15000)
+
+    class Meta:
+        verbose_name = "Testlar bazasi: test"
+        verbose_name_plural = "Testlar bazasi"
+        ordering = ["sinf", "raqam"]
+        constraints = [models.UniqueConstraint(fields=["sinf", "raqam"], name="paket_sinf_raqam")]
+
+    def __str__(self):
+        return f"{self.raqam}-test «{self.mavzu}» ({self.get_sinf_display()})"
+
+    @property
+    def nomi(self):
+        return f"Testlar bazasi – {self}"
+
+    @property
+    def narx_matn(self):
+        return f"{self.narx:,}".replace(",", " ")
+
+    @property
+    def tayyormi(self):
+        """Hamma fan joylangandagina sotiladi — chala testga pul olinmaydi."""
+        return self.testlar.count() == len(BAZA_FANLARI)
+
+    def tolov(self, user):
+        return self.tolovlar.filter(user=user).defer("chek").first()
+
+    def ochiqmi(self, user):
+        return not self.narx or user.is_staff or self.tolovlar.filter(user=user, holat=Tolov.Holat.TASDIQLANGAN).exists()
+
+
 class Olympiad(models.Model):
     class Holat(models.TextChoices):
         TAYYORLANMOQDA = "draft", "Hali ochilmagan"
@@ -226,6 +277,11 @@ class Olympiad(models.Model):
         help_text="Olimpiada emas, bilimni tekshirish testi: o'quvchi testni tugatishi bilan o'rnini ko'radi va "
                   "baliga qarab sertifikat oladi. Diplom berilmaydi, umumiy reytingga qo'shilmaydi.",
     )
+    fan = models.CharField("Fan", max_length=20, blank=True, choices=[(k, n) for k, n, _ in BAZA_FANLARI])
+    paket = models.ForeignKey(
+        Paket, on_delete=models.CASCADE, null=True, blank=True, related_name="testlar", verbose_name="Testlar bazasi",
+        help_text="Testlar bazasidagi test: to'lov paket bo'yicha olinadi, muddati yo'q, qayta ishlash mumkin.",
+    )
     yaratilgan = models.DateTimeField("Yaratilgan", auto_now_add=True)
     # Qaysi deadline bo'yicha diplomlar e'lon qilingan (deadline uzaytirilsa, tugagach qaytadan e'lon qilinadi)
     diplom_deadline = models.DateTimeField(null=True, blank=True, editable=False)
@@ -243,7 +299,7 @@ class Olympiad(models.Model):
         from django.core.exceptions import ValidationError
         if self.boshlanish and self.deadline and self.deadline <= self.boshlanish:
             raise ValidationError({"deadline": "Deadline ochilish vaqtidan keyin bo'lishi kerak."})
-        if self.boshlanish and not self.deadline and not self.is_demo:
+        if self.boshlanish and not self.deadline and not self.is_demo and not self.paket_id:
             raise ValidationError({"deadline": "Ochilish vaqti belgilangan bo'lsa, deadline ham kerak."})
 
     @property
@@ -337,9 +393,28 @@ class Olympiad(models.Model):
         return not self.sinf or user.is_staff or user.sinf == self.sinf
 
     def tolov_qilganmi(self, user):
+        if self.paket_id:
+            return self.paket.ochiqmi(user)
         if not self.pullikmi or user.is_staff:
             return True
         return self.tolovlar.filter(user=user, holat=Tolov.Holat.TASDIQLANGAN).exists()
+
+    def demo_fondi(self, user):
+        """Demo savollari fondi (50 tagacha): demoning o'z savollari + shu fandan muddati tugagan testlar savollari.
+        O'quvchiga o'z sinfiniki chiqadi. Hali sotilayotgan testlarning savollari fondga tushmaydi."""
+        oz = list(self.savollar.values_list("pk", flat=True))
+        if not self.fan:
+            return oz
+        eski = Question.objects.filter(
+            Q(olympiad__monitoring=True, olympiad__paket__isnull=True, olympiad__deadline__lte=timezone.now())
+            | Q(olympiad__is_demo=True, olympiad__elon_qilingan=False),  # yashirin «Demo fondi» savollari
+            olympiad__fan=self.fan,
+        )
+        if user.sinf:
+            eski = eski.filter(olympiad__sinf=user.sinf)
+        ids = sorted(eski.values_list("pk", flat=True))
+        random.Random(self.pk).shuffle(ids)  # fond tarkibi doimiy, faqat undan tanlash tasodifiy
+        return oz + ids[:max(0, DEMO_FOND_HAJMI - len(oz))]
 
     def jami_ball(self):
         return self.savollar.aggregate(j=models.Sum("ball"))["j"] or 0
@@ -375,6 +450,12 @@ class Question(models.Model):
         return dict(self.variantlar()).get(harf, "")
 
 
+class AsosiyManager(models.Manager):
+    """Faqat asosiy (1-) urinishlar: reyting, o'rin, sertifikat va statistikaga qayta ishlashlar aralashmaydi."""
+    def get_queryset(self):
+        return super().get_queryset().filter(asosiy=True)
+
+
 class Attempt(models.Model):
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="urinishlar", verbose_name="O'quvchi")
     olympiad = models.ForeignKey(Olympiad, on_delete=models.CASCADE, related_name="urinishlar", verbose_name="Olimpiada")
@@ -382,12 +463,18 @@ class Attempt(models.Model):
     yakunlangan = models.DateTimeField("Yakunlagan", null=True, blank=True)
     ball = models.PositiveIntegerField("Ball", default=0)
     togri_soni = models.PositiveIntegerField("To'g'ri javoblar", default=0)
+    asosiy = models.BooleanField("Asosiy (1-) natija", default=True, db_default=True, editable=False)
+    savol_idlar = models.JSONField(null=True, blank=True, editable=False)  # demo: shu urinishga tushgan savollar
+
+    objects = AsosiyManager()
+    hammasi = models.Manager()  # qayta ishlashlar bilan birga
 
     class Meta:
         verbose_name = "Natija"
         verbose_name_plural = "Natijalar"
         ordering = ["-ball", "yakunlangan"]
-        constraints = [models.UniqueConstraint(fields=["user", "olympiad"], name="bir_olimpiadaga_bir_urinish")]
+        # Bitta asosiy urinish va (testlar bazasida) ko'pi bilan bitta qayta ishlash saqlanadi
+        constraints = [models.UniqueConstraint(fields=["user", "olympiad", "asosiy"], name="bir_olimpiadaga_bir_urinish")]
 
     def __str__(self):
         return f"{self.user} — {self.olympiad}"
@@ -400,6 +487,16 @@ class Attempt(models.Model):
         if not self.olympiad.is_demo and deadline and deadline < tugash:
             return deadline
         return tugash
+
+    def savollar(self):
+        """Shu urinishning savollari: demoda tasodifiy tanlanganlari, qolganlarida testning hamma savoli."""
+        if not self.savol_idlar:
+            return list(self.olympiad.savollar.defer("rasm"))
+        topilgan = Question.objects.defer("rasm").in_bulk(self.savol_idlar)
+        savollar = [topilgan[pk] for pk in self.savol_idlar if pk in topilgan]
+        for s in savollar:
+            s.ball = 100 // len(savollar)  # demo ham 100 ballik
+        return savollar
 
     @property
     def yakunlanganmi(self):
@@ -419,7 +516,10 @@ class Attempt(models.Model):
 
     @property
     def sertifikat_bormi(self):
-        """Olimpiadada — deadline'dan keyin, monitoring testida — test tugashi bilanoq beriladi."""
+        """Olimpiadada — deadline'dan keyin, monitoring testida — test tugashi bilanoq beriladi.
+        Testlar bazasida faqat 1-natijaga beriladi."""
+        if not self.asosiy:
+            return False
         if self.olympiad.monitoring:
             return self.yakunlanganmi and self.olympiad.natijani_korsatish
         return (self.yakunlanganmi and not self.olympiad.is_demo
@@ -474,14 +574,15 @@ class Attempt(models.Model):
 
     def yakunlash(self):
         with transaction.atomic():
-            urinish = Attempt.objects.select_for_update().get(pk=self.pk)
+            urinish = Attempt.hammasi.select_for_update().get(pk=self.pk)
             if urinish.yakunlangan:
                 self.refresh_from_db()
                 return
             ball = togri = 0
-            for j in urinish.javoblar.select_related("question"):
-                if j.tanlangan == j.question.togri:
-                    ball += j.question.ball
+            javoblar = dict(urinish.javoblar.values_list("question_id", "tanlangan"))
+            for s in urinish.savollar():
+                if javoblar.get(s.pk) == s.togri:
+                    ball += s.ball
                     togri += 1
             urinish.ball, urinish.togri_soni, urinish.yakunlangan = ball, togri, timezone.now()
             urinish.save(update_fields=["ball", "togri_soni", "yakunlangan"])
@@ -524,7 +625,10 @@ class Tolov(models.Model):
         RAD = "rad", "Rad etilgan"
 
     user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="tolovlar", verbose_name="O'quvchi")
-    olympiad = models.ForeignKey(Olympiad, on_delete=models.CASCADE, related_name="tolovlar", verbose_name="Olimpiada")
+    olympiad = models.ForeignKey(Olympiad, on_delete=models.CASCADE, related_name="tolovlar", verbose_name="Olimpiada",
+                                 null=True, blank=True)
+    paket = models.ForeignKey(Paket, on_delete=models.CASCADE, related_name="tolovlar", verbose_name="Testlar bazasi",
+                              null=True, blank=True)
     summa = models.PositiveIntegerField("Summa (so'm)")
     chek = models.BinaryField("Chek", editable=False)
     chek_turi = models.CharField(max_length=30, editable=False)
@@ -538,10 +642,17 @@ class Tolov(models.Model):
         verbose_name = "To'lov"
         verbose_name_plural = "To'lovlar"
         ordering = ["-yuborilgan"]
-        constraints = [models.UniqueConstraint(fields=["user", "olympiad"], name="bir_olimpiadaga_bir_tolov")]
+        constraints = [
+            models.UniqueConstraint(fields=["user", "olympiad"], name="bir_olimpiadaga_bir_tolov"),
+            models.UniqueConstraint(fields=["user", "paket"], name="bir_paketga_bir_tolov"),
+        ]
 
     def __str__(self):
-        return f"{self.user} — {self.olympiad} ({self.get_holat_display()})"
+        return f"{self.user} — {self.nima_uchun} ({self.get_holat_display()})"
+
+    @property
+    def nima_uchun(self):
+        return self.paket.nomi if self.paket_id else str(self.olympiad)
 
     def belgilash(self, holat, kim):
         """Tasdiqlash yoki rad etish. Allaqachon tekshirilgan bo'lsa ham holatni almashtirish mumkin."""

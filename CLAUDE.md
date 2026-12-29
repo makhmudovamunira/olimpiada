@@ -89,6 +89,17 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
   `Bildirishnoma` + menyuda 🔔; `Olympiad.diplomlarni_elon_qilish()` sahifa ochilganda ishlaydi (cron yo'q). Sertifikat medalida
   logotip (`static/core/logo.webp`), ball matnda.
 
+## 6-bosqich (2026-12-30) — «Testlar bazasi»
+- `/testlar-bazasi/`: har sinfda 15 ta mavzuli test (`Paket`), har testda 6 fan × 20 savol (har fan alohida `Olympiad`, `paket` FK, 100 ball,
+  muddatsiz). Bitta 15 000 so'mlik to'lov (`Tolov.paket`) testning hamma fanini ochadi. 6 ta fani to'liq bo'lmagan test «Tez orada» — sotilmaydi.
+- Qayta ishlash cheksiz: 1-natija `Attempt.asosiy=True` (sertifikat, o'rin, statistika shundan), mashq — bitta `asosiy=False` yozuv.
+  `Attempt.objects` faqat asosiylarni beradi, hammasi — `Attempt.hammasi`.
+- Savollar `core/testlar_bazasi/tNN_sS.py` da (NN — test, S — sinf); fayl qo'shilsa deployda `manage.py testlar_bazasi` bazaga qo'shadi,
+  borini o'zgartirmaydi. **Hozir faqat 1-test «Koinot sayohati» yozilgan; 2–15-testlar yozilishi kerak** (mavzular `__init__.py` da).
+  Savollar mavzuga bog'langan bo'lsin, eskilarini takrorlamasin.
+- Demo: har kirganda 50 talik fonddan tasodifiy 10 ta savol (`Olympiad.demo_fondi`, `Attempt.savol_idlar`), 100 ballik. Fond — demoning o'z savollari +
+  muddati tugagan monitoring testlari (o'quvchining sinfi); ochiq pullik testlar savoli tushmaydi. Qo'shimcha: `core/demo_fondi.py`.
+
 ## Keyinroq qilinadi
 - Parolni SMS orqali tiklash (foydalanuvchi so'radi; SMS provayder shartnomasi kerak, telefon hozir ixtiyoriy maydon)
 - Click, Payme orqali avtomatik to'lov va elektron chek (YaTT/MChJ shartnomasi kerak)

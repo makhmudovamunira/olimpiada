@@ -2,7 +2,7 @@ from django import forms
 from django.contrib import admin, messages
 from django.contrib.auth.admin import UserAdmin as DjangoUserAdmin
 from django.core.exceptions import PermissionDenied
-from django.db.models import Avg, Count
+from django.db.models import Avg, Count, Q
 from django.shortcuts import get_object_or_404
 from django.template.response import TemplateResponse
 from django.urls import path, reverse
@@ -10,7 +10,7 @@ from django.utils import timezone
 from django.utils.html import format_html
 
 from . import telegram
-from .models import Answer, Attempt, Material, Olympiad, Question, TeacherRequest, Tolov, User, Video
+from .models import Answer, Attempt, Material, Olympiad, Paket, Question, TeacherRequest, Tolov, User, Video
 
 admin.site.site_header = "Olimpiada boshqaruvi"
 admin.site.site_title = "Olimpiada admin"
@@ -149,12 +149,12 @@ class OlympiadAdmin(admin.ModelAdmin):
     form = OlympiadForm
     list_display = ("nomi", "sinf", "narx", "holat_korinishi", "boshlanish", "deadline", "savollar_soni", "jami_ball",
                     "davomiyligi", "elon_qilingan", "is_demo")
-    list_filter = ("sinf", "monitoring", "is_demo")
+    list_filter = ("sinf", "fan", "monitoring", "is_demo", ("paket", admin.EmptyFieldListFilter))
     search_fields = ("nomi",)
     inlines = [QuestionInline]
     actions = ["ochish", "yopish"]
     fieldsets = (
-        (None, {"fields": ("nomi", "tavsif", "sinf", "narx", "is_demo", "monitoring", "elon_qilingan", "natijani_korsatish")}),
+        (None, {"fields": ("nomi", "tavsif", ("sinf", "fan"), "paket", "narx", "is_demo", "monitoring", "elon_qilingan", "natijani_korsatish")}),
         ("Rasm", {"fields": ("rasm_korinishi", "rasm_fayl", "rasmni_ochirish")}),
         ("Vaqt", {
             "description": "O'quvchilar ochilish vaqti bilan deadline orasida, o'zlariga qulay paytda testni boshlaydi. "
@@ -255,7 +255,7 @@ def statistika(o):
                          "foiz": round(n * 100 / len(ballar)) if ballar else 0})
 
     # Savollar bo'yicha
-    javoblar = Answer.objects.filter(attempt__olympiad=o, attempt__yakunlangan__isnull=False)
+    javoblar = Answer.objects.filter(attempt__olympiad=o, attempt__asosiy=True, attempt__yakunlangan__isnull=False)
     hisob = {}
     for qid, v, n in javoblar.values_list("question_id", "tanlangan").annotate(n=Count("id")):
         hisob.setdefault(qid, {})[v] = n
@@ -291,6 +291,26 @@ def statistika(o):
         "maktablar": maktablar,
         "top": sorted(yakunlangan, key=lambda u: (-u.ball, u.yakunlangan - u.boshlangan))[:10],
     }
+
+
+@admin.register(Paket)
+class PaketAdmin(admin.ModelAdmin):
+    list_display = ("__str__", "sinf", "narx", "fanlar_soni", "sotilgan")
+    list_filter = ("sinf",)
+    fields = (("sinf", "raqam"), ("belgi", "mavzu"), "narx")
+
+    def get_queryset(self, request):
+        return super().get_queryset(request).annotate(
+            _fan=Count("testlar", distinct=True),
+            _sotilgan=Count("tolovlar", distinct=True, filter=Q(tolovlar__holat=Tolov.Holat.TASDIQLANGAN)))
+
+    @admin.display(description="Tayyor fanlar")
+    def fanlar_soni(self, obj):
+        return obj._fan
+
+    @admin.display(description="Sotilgan")
+    def sotilgan(self, obj):
+        return obj._sotilgan
 
 
 class AnswerInline(admin.TabularInline):
@@ -359,18 +379,22 @@ class VideoAdmin(admin.ModelAdmin):
 
 @admin.register(Tolov)
 class TolovAdmin(admin.ModelAdmin):
-    list_display = ("user", "telefon", "olympiad", "summa", "holat", "yuborilgan", "tekshirgan", "chek_havola")
-    list_filter = ("holat", "olympiad")
+    list_display = ("user", "telefon", "nima_uchun", "summa", "holat", "yuborilgan", "tekshirgan", "chek_havola")
+    list_filter = ("holat", "paket", "olympiad")
     search_fields = ("user__first_name", "user__last_name", "user__username", "user__telefon")
-    readonly_fields = ("user", "olympiad", "summa", "yuborilgan", "tekshirilgan", "tekshirgan", "chek_korinishi")
-    fields = ("user", "olympiad", "summa", "holat", "yuborilgan", "tekshirilgan", "tekshirgan", "chek_korinishi")
+    readonly_fields = ("user", "nima_uchun", "summa", "yuborilgan", "tekshirilgan", "tekshirgan", "chek_korinishi")
+    fields = ("user", "nima_uchun", "summa", "holat", "yuborilgan", "tekshirilgan", "tekshirgan", "chek_korinishi")
     actions = ["tasdiqlash", "rad_etish", "telegramga_yuborish"]
 
     def get_queryset(self, request):
-        return super().get_queryset(request).defer("chek").select_related("user", "olympiad")
+        return super().get_queryset(request).defer("chek").select_related("user", "olympiad", "paket")
 
     def has_add_permission(self, request):
         return False
+
+    @admin.display(description="Nima uchun")
+    def nima_uchun(self, obj):
+        return obj.nima_uchun
 
     @admin.display(description="Telefon")
     def telefon(self, obj):

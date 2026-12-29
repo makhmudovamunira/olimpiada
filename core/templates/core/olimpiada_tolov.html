@@ -1,9 +1,9 @@
 {% extends "core/base.html" %}
-{% block title %}To'lov — {{ o.nomi }}{% endblock %}
+{% block title %}To'lov — {{ nomi }}{% endblock %}
 {% block content %}
 <div class="forma-quti keng">
-  <p><a href="{% url 'olimpiada' o.pk %}">← {{ o.nomi }}</a></p>
-  <h1>💳 {{ o.tur_nomi|capfirst }} uchun to'lov</h1>
+  <p><a href="{{ orqaga }}">← {{ nomi }}</a></p>
+  <h1>💳 {{ sarlavha }}</h1>
 
   {% if tolov and tolov.holat == 'kutilmoqda' %}
     <div class="xabar">⏳ Siz chek yuborgansiz, u tekshirilmoqda. Xato chek yuborgan bo'lsangiz, pastdan yangisini yuklang.</div>
@@ -17,7 +17,7 @@
     <div class="tolov-qadam">
       <span class="raqam">1</span>
       <div>
-        <b>Quyidagi kartaga {{ o.narx_matn }} so'm o'tkazing</b>
+        <b>Quyidagi kartaga {{ narx_matn }} so'm o'tkazing</b>
         <div class="karta-raqam">
           <code id="karta">{{ karta }}</code>
           <button type="button" class="tugma kichik" id="nusxa">📋 Nusxa olish</button>
