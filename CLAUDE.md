@@ -95,7 +95,7 @@ Boshlang'ich sinf (1–4) o'quvchilari uchun onlayn olimpiada platformasi.
 - Qayta ishlash cheksiz: 1-natija `Attempt.asosiy=True` (sertifikat, o'rin, statistika shundan), mashq — bitta `asosiy=False` yozuv.
   `Attempt.objects` faqat asosiylarni beradi, hammasi — `Attempt.hammasi`.
 - Savollar `core/testlar_bazasi/tNN_sS.py` da (NN — test, S — sinf); fayl qo'shilsa deployda `manage.py testlar_bazasi` bazaga qo'shadi,
-  borini o'zgartirmaydi. **Hozir 1- va 2-testlar yozilgan; 3–15-testlar yozilishi kerak** (mavzular `__init__.py` da).
+  borini o'zgartirmaydi. **Hozir 1–3-testlar yozilgan; 4–15-testlar yozilishi kerak** (mavzular `__init__.py` da).
   Savollar mavzuga bog'langan bo'lsin, eskilarini takrorlamasin.
 - Demo: har kirganda 50 talik fonddan tasodifiy 10 ta savol (`Olympiad.demo_fondi`, `Attempt.savol_idlar`), 100 ballik. Fond — demoning o'z savollari +
   muddati tugagan monitoring testlari (o'quvchining sinfi); ochiq pullik testlar savoli tushmaydi. Qo'shimcha: `core/demo_fondi.py`.
